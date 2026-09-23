@@ -1,20 +1,31 @@
 # Core data
 numpy
 pandas
+scipy
+scikit-learn
 
 # Spatial analysis
 geopandas
 shapely
 pyproj
+contextily
+mapclassify
 
 # Visualization
 matplotlib
 seaborn
 plotly
 folium
+streamlit
 
-# Data access
+# Data access and file formats
 requests
+openpyxl
+pyarrow
+
+# Utilities
+python-dotenv
+tqdm
 
 # Notebooks
 jupyterlab
