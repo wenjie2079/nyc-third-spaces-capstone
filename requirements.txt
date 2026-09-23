@@ -1,0 +1,21 @@
+# Core data
+numpy
+pandas
+
+# Spatial analysis
+geopandas
+shapely
+pyproj
+
+# Visualization
+matplotlib
+seaborn
+plotly
+folium
+
+# Data access
+requests
+
+# Notebooks
+jupyterlab
+ipykernel
