@@ -6,13 +6,7 @@ An NYU CUSP Capstone project analyzing the accessibility, availability, and comm
 
 ```
 .
-├── data/
-│   ├── raw/          # Original, immutable data (not tracked by git)
-│   └── processed/    # Cleaned / intermediate data (not tracked by git)
-├── notebooks/        # Jupyter notebooks for exploration and analysis
 ├── src/              # Reusable Python code
-├── outputs/
-│   └── figures/      # Generated charts and maps
 ├── requirements.txt
 └── README.md
 ```
@@ -32,7 +26,3 @@ conda create -n third-spaces python=3.12
 conda activate third-spaces
 pip install -r requirements.txt
 ```
-
-## Data
-
-Data files are not committed to the repository. Place raw data in `data/raw/`.

@@ -9,11 +9,6 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data (keep folder structure only)
-data/raw/*
-data/processed/*
-!data/**/.gitkeep
-
 # Environment / secrets
 .env
 
