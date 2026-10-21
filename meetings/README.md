@@ -10,3 +10,4 @@ Minutes from capstone sponsor meetings with the NYC Office of the Public Advocat
 | # | Date | Topic |
 |---|---|---|
 | 1 | 2026-09-28 | [Kickoff](sponsor/2026-09-28-kickoff.md) |
+| 3 | 2026-10-15 | [Interview Questions & Data Finding](sponsor/2026-10-15-interview-questions-and-data.md) |
