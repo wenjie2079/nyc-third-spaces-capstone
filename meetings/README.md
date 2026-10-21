@@ -1,0 +1,12 @@
+# Meeting Minutes
+
+Minutes from capstone sponsor meetings with the NYC Office of the Public Advocate.
+
+- New minutes go in `sponsor/YYYY-MM-DD-<topic>.md`, based on [TEMPLATE.md](TEMPLATE.md).
+- Raw transcripts are **not** committed. Keep them locally.
+
+## Sponsor Meetings
+
+| # | Date | Topic |
+|---|---|---|
+| 1 | 2026-09-28 | [Kickoff](sponsor/2026-09-28-kickoff.md) |
