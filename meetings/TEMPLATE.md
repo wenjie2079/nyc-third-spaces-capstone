@@ -1,36 +1,11 @@
-# Sponsor Meeting #N — <Topic>
+## <Nth> Capstone Meeting Summary
 
-- **Date:** YYYY-MM-DD, HH:MM–HH:MM
-- **Sponsor:** NYC Office of the Public Advocate (OPA)
-- **Attendees (OPA):**
-- **Attendees (NYU CUSP):**
-- **Minutes by:**
+<One or two sentences on what the meeting covered.>
 
-## Agenda
+### <Topic>
 
-1.
+<Short paragraphs or bullets.>
 
-## Discussion
-
-### <Topic 1>
+### Logistics and Next Steps
 
 -
-
-## Decisions
-
--
-
-## Action Items
-
-| Owner | Task | Due |
-|---|---|---|
-|  |  |  |
-
-## Open Questions
-
--
-
-## Next Meeting
-
-- **Date:**
-- **Topics:**
