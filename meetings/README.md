@@ -12,3 +12,4 @@ Minutes from capstone sponsor meetings with the NYC Office of the Public Advocat
 | 1 | 2026-09-28 | [Kickoff](sponsor/2026-09-28-kickoff.md) |
 | 3 | 2026-10-15 | [Interview Questions & Data Finding](sponsor/2026-10-15-interview-questions-and-data.md) |
 | 4 | 2026-10-22 | [Question Review & Deliverables](sponsor/2026-10-22-question-review-and-deliverables.md) |
+| 5 | 2026-10-29 | [Midterm Report & Data Inventory](sponsor/2026-10-29-midterm-and-data-inventory.md) |
