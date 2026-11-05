@@ -30,7 +30,7 @@ The team will build the Google Form and give the sponsor ownership or full edit 
 
 ### Data Sources
 
-A student noted that NYC Open Data has no individual-level mobility data, so the team has been using Advan data and shared it with the sponsor team.
+Jiangnan noted that NYC Open Data has no individual-level mobility data, so the team has been using Advan data and shared it with the sponsor team.
 
 The project coordinator explained that commercial data such as Advan or SafeGraph is difficult for the office to use. The office wants to publish the work, keep it on its website, and revisit it after the capstone ends. Because the office, not NYU, will host the project, using these data would likely require a government contract, which the office is unlikely to pursue.
 
