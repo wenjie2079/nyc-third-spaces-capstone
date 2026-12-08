@@ -19,3 +19,8 @@ env/
 
 # Claude Code (local only)
 .claude/
+
+# Local research inputs and generated outputs
+/data/
+/outputs/
+*.parquet

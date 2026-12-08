@@ -3,6 +3,7 @@ numpy
 pandas
 scipy
 scikit-learn
+catboost
 
 # Spatial analysis
 geopandas
@@ -22,6 +23,7 @@ streamlit
 requests
 openpyxl
 pyarrow
+duckdb
 
 # Utilities
 python-dotenv
