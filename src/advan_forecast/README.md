@@ -77,6 +77,20 @@ The comparison includes recent behavior score, recent behavior growth and recent
 
 The forecast ranking uses data through October 25, 2026 for a forecast covering October 26, 2026 to January 24, 2027. This window has no complete observed outcome in the archive. The alternative dwell flag shows whether a POI remains eligible if the dwell feature is expanded to 21–240 minutes.
 
+## 2026 performance by POI category
+
+Run the category summary after generating the observed candidates and saving the frozen CatBoost model.
+
+```sh
+python src/advan_forecast/category_performance.py
+```
+
+The summary reports counts and shares for the 12 categories observed in this release. The year-to-date share uses the number of 2026 POIs with at least 32 valid weeks as the denominator and the number that meet the sustained behavior rule as the numerator. It also reports category medians of the POI-level dwell share and weekly visits-per-visitor medians among these evaluable locations.
+
+The 13-week comparison uses the forecast transition rule. For July 27 to October 25, 2026, calculate the observed hit rate among eligible POIs with at least 10 valid follow-up weeks. For October 26, 2026 to January 24, 2027, estimate the transition rate among eligible POIs by averaging their calibrated CatBoost scores. The calibration is a single logistic regression on the log-odds of the frozen model's raw scores, fit to evaluable POI forecasts from the four 2025 model-selection windows. The four 2026 holdouts provide an out-of-time check. The calibration is pooled across categories and leaves the original rank order intact.
+
+The percentage-point change subtracts the latest observed 13-week transition rate from the next 13-week forecast rate. The qualifying POIs can differ between windows. The expected count sums calibrated scores and assumes the full eligible group can be evaluated, so incomplete follow-up can lower the confirmed count. These estimates cover transitions among eligible POIs and provide no estimate of the net change in all existing third spaces or total visits. The table reports sample sizes because categories with few observations or hits can produce unstable estimates. The two categories in the input list with no observed records in this release (theater companies and musical groups and artists) are omitted.
+
 ## Output fields
 
 - 2025_model_selection.csv and 2026_holdout_metrics.csv contain one row per method and date. Known hit rate divides confirmed hits by the full top 100. Hit rate observed divides by top 100 candidates with sufficient follow-up.
@@ -84,6 +98,7 @@ The forecast ranking uses data through October 25, 2026 for a forecast covering 
 - 2026_holdout_subgroups.csv summarizes those rows by borough and Advan category.
 - latest_candidate_ranking.csv lists all eligible locations for the latest forecast. ranking_score is on the selected method's original scale and should be interpreted as a ranking signal.
 - 2026_observed_candidates.csv lists the observed-period POIs with coverage, high-week counts, their median weekly indicators, and the `observed_candidate` flag.
+- 2026_category_performance.csv reports observed candidate shares, comparable 13-week transition rates, expected counts under complete evaluation, and top-100 counts by POI category.
 - `2026_cbg_candidates_per_10000_residents` and `2026-10-26_catboost_top100` are the observed and forecast map filenames in PDF and PNG formats.
 - frozen_protocol.json records the model selected using 2025 and the outcome definition.
 - selected_catboost.cbm contains the frozen model.
