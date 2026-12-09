@@ -13,6 +13,8 @@
   p{margin:0}
   .note{color:var(--muted)}
   .controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+  .file-picker{margin:12px 0}
+  .file-picker input{max-width:100%}
   label{display:grid;gap:4px;font-weight:600}
   .lookup{flex:1 1 245px;max-width:400px}
   input,select,button{font:inherit;color:inherit;background:white;border:1px solid #cfc5dc;border-radius:7px;padding:8px}
@@ -43,6 +45,10 @@
 </style>
 <main>
   <h1>NYC school walking network</h1>
+  <div class="file-picker" id="file-picker" hidden>
+    <label>Open local network file<input type="file" id="network-file" accept=".html,.json"></label>
+    <p class="note" id="file-status" role="status">Choose the original network HTML or its JSON data. The file stays in your browser.</p>
+  </div>
   <div class="controls">
     <label>Borough<select id="borough"><option value="">All boroughs</option></select></label>
     <label>POI category<select id="category"><option value="">All categories</option></select></label>
@@ -62,15 +68,15 @@
 </main>
 <script>
 (() => {
-  const data = /* NETWORK_DATA */;
+  const embedded = /* NETWORK_DATA */;
   const get = id => document.getElementById(id);
   const svg = get("map"), borough = get("borough"), category = get("category"), search = get("search");
   const detail = get("detail"), title = get("detail-title"), list = get("list");
   const ns = "http://www.w3.org/2000/svg";
   const colors = ["#fff", "#c5b2db", "#9978bf", "#734ca1", "#49276f"];
   const breaks = [0, 5, 20, 40];
-  const placeClass = data.places.map(row => row[1]);
   const schoolLabels = new Map();
+  let data, base, placeClass;
   let selected = -1, destination = -1, view, drag = null, moved = false;
 
   function element(tag, attrs, parent) {
@@ -80,7 +86,7 @@
     return node;
   }
   function point(x, y, radius, attrs) {
-    return element("circle", {cx:x, cy:-y, r:radius, ...attrs}, svg);
+    return element("circle", {cx:x, cy:-y, r:radius, ...attrs}, mapLayer);
   }
   function bounds(items, pad) {
     const x = items.map(p => p[0]), y = items.map(p => -p[1]);
@@ -98,22 +104,29 @@
     parent.append(node);
   }
   const labelFor = school => school[1] + " (" + school[0] + ")";
-  Object.keys(data.coast).sort().forEach(name => option(borough,name));
-  [...new Set(placeClass)].sort().forEach(name => option(category,name));
-  data.schools.forEach((school,i) => {
-    const label = labelFor(school);
-    schoolLabels.set(label.toLowerCase(),i);
-    schoolLabels.set(school[0].toLowerCase(),i);
-    option(get("schools"),label);
-  });
+  function initialize(next) {
+    data = next;
+    placeClass = data.places.map(row => row[1]);
+    borough.length = category.length = 1;
+    schoolLabels.clear();
+    get("schools").replaceChildren();
+    Object.keys(data.coast).sort().forEach(name => option(borough,name));
+    [...new Set(placeClass)].sort().forEach(name => option(category,name));
+    data.schools.forEach((school,i) => {
+      const label = labelFor(school);
+      schoolLabels.set(label.toLowerCase(),i);
+      schoolLabels.set(school[0].toLowerCase(),i);
+      option(get("schools"),label);
+    });
+    base = bounds(Object.values(data.coast).flat(3),1800);
+    clear();
+  }
   ["0","1–5","6–20","21–40","41+"].forEach((label,i) => {
     const span = document.createElement("span"), swatch = document.createElement("i");
     swatch.style.backgroundColor = colors[i];
     span.append(swatch,label);
     get("key").append(span);
   });
-  const base = bounds(Object.values(data.coast).flat(3),1800);
-  setView(base);
   const linksFor = school => category.value
     ? school[6].filter(([i]) => placeClass[i] === category.value) : school[6];
 
@@ -165,13 +178,14 @@
     }
   }
   function renderMap() {
-    svg.replaceChildren();
+    if (!view) return;
+    mapLayer.replaceChildren();
     const scale = Math.min(svg.clientWidth/view[2],svg.clientHeight/view[3]);
     const visible = [];
     for (const [name,parts] of Object.entries(data.coast)) {
       const d = parts.flat().map(ring => ring.map(([x,y],i) => (i ? "L" : "M") + x + "," + -y).join(" ")+"Z").join(" ");
       element("path",{d,fill:!borough.value || borough.value===name ? "#fff" : "#eeeaf2",
-                      "fill-rule":"evenodd",stroke:"#aaa1b5","stroke-width":.8,"vector-effect":"non-scaling-stroke"},svg);
+                      "fill-rule":"evenodd",stroke:"#aaa1b5","stroke-width":.8,"vector-effect":"non-scaling-stroke"},mapLayer);
     }
     data.schools.forEach((school,i) => {
       if (borough.value && school[2] !== borough.value) return;
@@ -190,14 +204,14 @@
         const [id,type,px,py] = data.places[i];
         element("line",{x1:x,y1:-y,x2:px,y2:-py,stroke:i===destination ? "#773aa1" : "#9677b6",
                         "stroke-width":i===destination ? 2.2 : .9,opacity:i===destination ? 1 : .62,
-                        "vector-effect":"non-scaling-stroke","pointer-events":"none"},svg);
+                        "vector-effect":"non-scaling-stroke","pointer-events":"none"},mapLayer);
         const dot = point(px,py,(i===destination ? 5.5 : 3.6)/scale,
                           {fill:i===destination ? "#4c226e" : "#8355ac",stroke:"#fff","stroke-width":.7,
                            "vector-effect":"non-scaling-stroke"});
         element("title",{},dot).textContent = type + " · POI " + id + " · " + minutes.toFixed(1) + " min";
       }
       element("rect",{x:x-5/scale,y:-y-5/scale,width:10/scale,height:10/scale,fill:"#381853",
-                      stroke:"white","stroke-width":1.2,"vector-effect":"non-scaling-stroke"},svg);
+                      stroke:"white","stroke-width":1.2,"vector-effect":"non-scaling-stroke"},mapLayer);
     }
     renderDetail(visible);
   }
@@ -226,8 +240,9 @@
   borough.addEventListener("change",clear);
   category.addEventListener("change",() => {destination=-1;renderMap();});
   get("clear").onclick = clear;
-  get("reset").onclick = () => {setView(base);renderMap();};
+  get("reset").onclick = () => {if (base) {setView(base);renderMap();}};
   function zoom(factor) {
+    if (!view) return;
     const [x,y,w,h] = view;
     const f = Math.min(2.2*base[2]/w, Math.max(.03*base[2]/w,factor));
     setView([x+w*(1-f)/2,y+h*(1-f)/2,w*f,h*f]);
@@ -236,7 +251,7 @@
   get("zoom-in").onclick = () => zoom(.72);
   get("zoom-out").onclick = () => zoom(1/.72);
   svg.addEventListener("pointerdown",event => {
-    if (event.button !== 0) return;
+    if (!view || event.button !== 0) return;
     moved = false;
     drag = {x:event.clientX,y:event.clientY,view:[...view]};
   });
@@ -251,8 +266,32 @@
   });
   window.addEventListener("pointerup",() => {drag=null;});
   window.addEventListener("pointercancel",() => {drag=null;});
+  const mapLayer = element("g",{},svg);
   new ResizeObserver(renderMap).observe(svg);
-  renderMap();
+  initialize(embedded);
+  if (!embedded.schools.length) {
+    get("file-picker").hidden = false;
+    title.textContent = "Open a network file";
+    detail.replaceChildren();
+    get("network-file").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        // Extract the embedded JSON only. The uploaded HTML is never executed.
+        const payload = text.match(/^\s*const (?:data|embedded) = (\{.+\});\s*$/m)?.[1] ?? text;
+        const network = JSON.parse(payload);
+        if (!network.coast || !Array.isArray(network.schools) || !network.schools.length
+            || !Array.isArray(network.places) || !network.places.length) {
+          throw new Error("Expected network coast, school and candidate records");
+        }
+        initialize(network);
+        get("file-status").textContent = "Local network loaded.";
+      } catch {
+        get("file-status").textContent = "Could not open this file. Choose the original school network HTML or JSON.";
+      }
+    });
+  }
 })();
 </script>
 </html>

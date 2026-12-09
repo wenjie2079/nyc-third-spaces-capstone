@@ -66,11 +66,8 @@ def main():
     args = parser.parse_args()
     coast = coast_data(args.boundaries)
     write_map("school_network_map.html", args.network / "nyc_school_walk15_map.html", map_data(args.network, coast))
-    summary = pd.read_csv(args.network / "borough_coverage_15min.csv", usecols=[
-        "borough", "schools", "schools_with_reachable_candidate", "median_reachable_candidates",
-    ])
-    write_map("school_network_public.html", ROOT / "docs" / "index.html",
-              {"coast": coast, "summary": summary.to_dict("records")})
+    write_map("school_network_map.html", ROOT / "docs" / "index.html",
+              {"coast": coast, "schools": [], "places": []})
 
 
 if __name__ == "__main__":
