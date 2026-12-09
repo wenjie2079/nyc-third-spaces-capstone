@@ -47,7 +47,7 @@ The map reads `2026_observed_candidates.csv` and writes one map as a single-page
 
 Population comes from `POP100` in the [New York 2020 Census PL 94-171 geographic header](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/New_York/). The map uses [2020 Census TIGER/Line block groups](https://www.census.gov/cgi-bin/geo/shapefiles/index.php?layergroup=Block+Groups&year=2020) clipped for display to the [NYC DCP borough shorelines](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data), in NAD83 / UTM zone 18N (EPSG:26918). The first run caches these public inputs. Pass `--population`, `--block-groups`, or `--boundaries` to use local copies.
 
-Of the 1,344 included block groups with a positive rate, 846 have fewer than ten candidates per 10,000 residents. The map uses integer breaks at 5, 8, 10, 15, and 25. The break at 8 splits the 697 block groups from 5 to below 10 into classes of 434 and 263. Zero is a separate class.
+The map uses five classes per 10,000 residents: 0 through 1, above 1 to below 5, 5 to below 10, 10 to below 20, and 20 or more. Rates are calculated before classification without rounding.
 
 ## Outcome
 
