@@ -64,11 +64,12 @@
     <aside class="panel"><h2 id="detail-title">Citywide network</h2><div id="detail" aria-live="polite"></div><div id="list" class="list"></div></aside>
   </div>
   <p class="note">Straight lines show reachable pairs. Times use the walking network at 4.8 km/h. School locations reflect the August 2024 layer.</p>
-  <p class="note"><a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+  <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
 </main>
 <script>
 (() => {
   const embedded = /* NETWORK_DATA */;
+  const hostedNetwork = /* HOSTED_NETWORK */ null;
   const get = id => document.getElementById(id);
   const svg = get("map"), borough = get("borough"), category = get("category"), search = get("search");
   const detail = get("detail"), title = get("detail-title"), list = get("list");
@@ -269,9 +270,17 @@
   const mapLayer = element("g",{},svg);
   new ResizeObserver(renderMap).observe(svg);
   initialize(embedded);
+  function loadNetwork(network) {
+    if (!network.coast || !Array.isArray(network.schools) || !network.schools.length
+        || !Array.isArray(network.places) || !network.places.length) {
+      throw new Error("Expected network coast, school and candidate records");
+    }
+    initialize(network);
+  }
   if (!embedded.schools.length) {
-    get("file-picker").hidden = false;
-    title.textContent = "Open a network file";
+    const picker = get("file-picker");
+    const status = get("file-status");
+    title.textContent = hostedNetwork ? "Loading school network…" : "Open a network file";
     detail.replaceChildren();
     get("network-file").addEventListener("change", async event => {
       const file = event.target.files[0];
@@ -280,17 +289,24 @@
         const text = await file.text();
         // Extract the embedded JSON only. The uploaded HTML is never executed.
         const payload = text.match(/^\s*const (?:data|embedded) = (\{.+\});\s*$/m)?.[1] ?? text;
-        const network = JSON.parse(payload);
-        if (!network.coast || !Array.isArray(network.schools) || !network.schools.length
-            || !Array.isArray(network.places) || !network.places.length) {
-          throw new Error("Expected network coast, school and candidate records");
-        }
-        initialize(network);
-        get("file-status").textContent = "Local network loaded.";
+        loadNetwork(JSON.parse(payload));
+        status.textContent = "Local network loaded.";
       } catch {
-        get("file-status").textContent = "Could not open this file. Choose the original school network HTML or JSON.";
+        status.textContent = "Could not open this file. Choose the original school network HTML or JSON.";
       }
     });
+    if (hostedNetwork) {
+      fetch(hostedNetwork).then(response => {
+        if (!response.ok) throw new Error("Could not load the hosted network");
+        return response.json();
+      }).then(loadNetwork).catch(() => {
+        picker.hidden = false;
+        title.textContent = "Open a network file";
+        status.textContent = "The online network could not load. Choose the original network HTML or JSON.";
+      });
+    } else {
+      picker.hidden = false;
+    }
   }
 })();
 </script>

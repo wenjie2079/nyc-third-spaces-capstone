@@ -111,7 +111,7 @@ The script caches the public inputs under `data/advan_forecast/school_network/` 
 
 Run `python src/advan_forecast/plot_school_network.py` to create the standalone interactive map in the same output directory. It embeds the local network data and opens in a browser without a tile server. Select a school or search by name or ATS ID to see its candidate connections, then filter by borough or candidate category. Straight map lines represent network links. The listed times come from the walking-distance calculation. The generated viewer contains venue-level records and should be kept in the same approved location as the edge and node files.
 
-The same command prepares the original interactive viewer for GitHub Pages at `docs/index.html`. The deployed viewer includes the borough boundaries. To load network data, select the locally generated `nyc_school_walk15_map.html` using **Open local network file**. The browser reads the data in memory and supports the original school search, filters and links. In repository **Settings → Pages**, the publishing source is the `/docs` folder on the analysis branch.
+Run `python src/advan_forecast/plot_school_network.py --publish-network` to regenerate the authorized GitHub Pages export. The viewer at `docs/index.html` automatically loads `docs/network.json` and supports school search, filters, and network links. The JSON contains the fields needed for the map and is publicly downloadable once deployed. The browser offers the local file picker if the online data cannot load. The GitHub Pages publishing source is the `/docs` folder on the analysis branch.
 
 ## Output fields
 

@@ -1,6 +1,7 @@
 """Export a self-contained viewer for the school-to-candidate walking network."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -51,11 +52,14 @@ def map_data(directory, coast):
     }
 
 
-def write_map(template_name, output, data):
+def write_map(output, data, hosted_network=None):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", chr(92) + "u003c")
-    template = Path(__file__).with_name(template_name).read_text(encoding="utf-8")
+    template = Path(__file__).with_name("school_network_map.html").read_text(encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(template.replace("/* NETWORK_DATA */", payload), encoding="utf-8")
+    html = template.replace("/* NETWORK_DATA */", payload).replace(
+        "/* HOSTED_NETWORK */ null", json.dumps(hosted_network)
+    )
+    output.write_text(html, encoding="utf-8")
     print(output)
 
 
@@ -63,11 +67,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--network", type=Path, default=RESULTS)
     parser.add_argument("--boundaries", type=Path, default=ROOT / "data/advan_forecast/nyc_boroughs.geojson")
+    parser.add_argument("--publish-network", action="store_true",
+                        help="Export the authorized network data and viewer to the Pages directory")
     args = parser.parse_args()
     coast = coast_data(args.boundaries)
-    write_map("school_network_map.html", args.network / "nyc_school_walk15_map.html", map_data(args.network, coast))
-    write_map("school_network_map.html", ROOT / "docs" / "index.html",
-              {"coast": coast, "schools": [], "places": []})
+    network = map_data(args.network, coast)
+    write_map(args.network / "nyc_school_walk15_map.html", network)
+    if args.publish_network:
+        docs = ROOT / "docs"
+        docs.mkdir(exist_ok=True)
+        payload = json.dumps(network, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        (docs / "network.json").write_bytes(payload)
+        version = hashlib.sha256(payload).hexdigest()[:12]
+        write_map(docs / "index.html", {"coast": coast, "schools": [], "places": []},
+                  hosted_network=f"./network.json?v={version}")
 
 
 if __name__ == "__main__":
