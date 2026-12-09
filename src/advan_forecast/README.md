@@ -109,6 +109,8 @@ The street graph uses the [BBBike NYC extract of OpenStreetMap](https://download
 
 The script caches the public inputs under `data/advan_forecast/school_network/` and writes the network under `outputs/advan_forecast/school_network/`. The GraphML contains both node sets, including isolates, with candidate IDs and walking weights. The edge CSV lists each reachable school–candidate pair with distance in meters and estimated minutes. The node tables include access or snap diagnostics and reachability counts. A borough CSV summarizes school coverage and the metadata JSON records the walking assumptions and checksums of the input versions.
 
+Run `python src/advan_forecast/plot_school_network.py` to create the standalone interactive map in the same output directory. It embeds the local network data and opens in a browser without a tile server. Select a school or search by name or ATS ID to see its candidate connections, then filter by borough or candidate category. Straight map lines represent network links. The listed times come from the walking-distance calculation. The generated viewer contains venue-level records and should be kept in the same approved location as the edge and node files.
+
 ## Output fields
 
 - 2025_model_selection.csv and 2026_holdout_metrics.csv contain one row per method and date. Known hit rate divides confirmed hits by the full top 100. Hit rate observed divides by top 100 candidates with sufficient follow-up.

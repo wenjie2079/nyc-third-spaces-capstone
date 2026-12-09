@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC school walking network</title>
+<style>
+  :root{--ink:#251e33;--muted:#62596d;--border:#e4deec;--purple:#503076}
+  *{box-sizing:border-box}
+  body{margin:0;background:#faf9fc;color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
+  main{max-width:1500px;margin:auto;padding:23px clamp(16px,3vw,42px)}
+  h1{margin:0 0 5px;font-size:clamp(24px,3vw,36px);line-height:1.13}
+  h2{font-size:17px;margin:0 0 12px}
+  p{margin:0}
+  .sub,.note{color:var(--muted)}
+  .controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+  label{display:grid;gap:4px;font-weight:600}
+  .lookup{flex:1 1 245px;max-width:400px}
+  input,select,button{font:inherit;color:inherit;background:white;border:1px solid #cfc5dc;border-radius:7px;padding:8px}
+  button{cursor:pointer}
+  button:hover{background:#f2ebf8}
+  .frame{display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,300px);gap:12px}
+  .panel{border:1px solid var(--border);border-radius:11px;background:white;overflow:hidden}
+  .map{position:relative;height:clamp(485px,70vh,790px)}
+  svg{width:100%;height:100%;display:block;background:#f5f2f8;touch-action:none;cursor:grab}
+  svg:active{cursor:grabbing}
+  .tools{position:absolute;right:12px;top:12px;display:flex;gap:5px}
+  .tools button{min-width:32px;padding:4px 7px}
+  .key{position:absolute;left:12px;bottom:12px;background:white;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px}
+  .key strong{display:block;margin-bottom:3px}
+  .key span{display:inline-flex;align-items:center;gap:4px;margin-right:8px}
+  .key i{width:10px;height:10px;border:1px solid #9483a6;border-radius:2px}
+  aside{padding:15px;min-width:0}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .stats div{padding:8px;background:#f6f2fa;border-radius:7px}
+  .stats strong{display:block;color:var(--purple);font-size:20px}
+  .note{font-size:12px;margin-top:9px}
+  .list{margin-top:11px;max-height:410px;overflow:auto}
+  .list button{display:flex;justify-content:space-between;text-align:left;width:100%;gap:8px;margin-bottom:4px;padding:7px}
+  .list button span:last-child{white-space:nowrap;color:var(--purple)}
+  .school:hover{stroke:#322147;stroke-width:1.5px;cursor:pointer}
+  a{color:var(--purple)}
+  @media(max-width:760px){.frame{grid-template-columns:1fr}.map{height:60vh;min-height:420px}.list{max-height:250px}}
+</style>
+<main>
+  <h1>NYC school walking network</h1>
+  <p class="sub">15-minute access to 2026 observed third-space candidates</p>
+  <div class="controls">
+    <label>Borough<select id="borough"><option value="">All boroughs</option></select></label>
+    <label>POI category<select id="category"><option value="">All categories</option></select></label>
+    <label class="lookup">School name or ID<input id="search" list="schools" placeholder="Select a school"><datalist id="schools"></datalist></label>
+    <button id="clear">Clear selection</button>
+  </div>
+  <div class="frame">
+    <div class="panel map">
+      <svg id="map" role="img" aria-label="New York City schools and links to reachable third-space candidates"></svg>
+      <div class="tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset map</button></div>
+      <div class="key"><strong>Reachable candidates per school</strong><div id="key"></div></div>
+    </div>
+    <aside class="panel"><h2 id="detail-title">Citywide network</h2><div id="detail" aria-live="polite"></div><div id="list" class="list"></div></aside>
+  </div>
+  <p class="note">Straight lines show reachable pairs. Times use the walking network at 4.8 km/h. School locations reflect the August 2024 layer.</p>
+  <p class="note"><a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+</main>
+<script>
+(() => {
+  const data = /* NETWORK_DATA */;
+  const get = id => document.getElementById(id);
+  const svg = get("map"), borough = get("borough"), category = get("category"), search = get("search");
+  const detail = get("detail"), title = get("detail-title"), list = get("list");
+  const ns = "http://www.w3.org/2000/svg";
+  const colors = ["#fff", "#c5b2db", "#9978bf", "#734ca1", "#49276f"];
+  const breaks = [0, 5, 20, 40];
+  const placeClass = data.places.map(row => row[1]);
+  const schoolLabels = new Map();
+  let selected = -1, destination = -1, view, drag = null, moved = false;
+
+  function element(tag, attrs, parent) {
+    const node = document.createElementNS(ns, tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    parent.append(node);
+    return node;
+  }
+  function point(x, y, radius, attrs) {
+    return element("circle", {cx:x, cy:-y, r:radius, ...attrs}, svg);
+  }
+  function bounds(items, pad) {
+    const x = items.map(p => p[0]), y = items.map(p => -p[1]);
+    const left = Math.min(...x)-pad, top = Math.min(...y)-pad;
+    return [left, top, Math.max(...x)+pad-left, Math.max(...y)+pad-top];
+  }
+  function setView(next) {
+    view = next;
+    svg.setAttribute("viewBox",view.join(" "));
+  }
+  function option(parent, value) {
+    const node = document.createElement("option");
+    node.value = value;
+    node.textContent = value;
+    parent.append(node);
+  }
+  const labelFor = school => school[1] + " (" + school[0] + ")";
+  Object.keys(data.coast).sort().forEach(name => option(borough,name));
+  [...new Set(placeClass)].sort().forEach(name => option(category,name));
+  data.schools.forEach((school,i) => {
+    const label = labelFor(school);
+    schoolLabels.set(label.toLowerCase(),i);
+    schoolLabels.set(school[0].toLowerCase(),i);
+    option(get("schools"),label);
+  });
+  ["0","1–5","6–20","21–40","41+"].forEach((label,i) => {
+    const span = document.createElement("span"), swatch = document.createElement("i");
+    swatch.style.backgroundColor = colors[i];
+    span.append(swatch,label);
+    get("key").append(span);
+  });
+  const base = bounds(Object.values(data.coast).flat(3),1800);
+  setView(base);
+  const linksFor = school => category.value
+    ? school[6].filter(([i]) => placeClass[i] === category.value) : school[6];
+
+  function metric(name,value) {
+    const card = document.createElement("div"), strong = document.createElement("strong");
+    strong.textContent = value.toLocaleString();
+    card.append(strong,name);
+    return card;
+  }
+  function renderDetail(visible) {
+    detail.replaceChildren();
+    list.replaceChildren();
+    const cards = document.createElement("div");
+    cards.className = "stats";
+    detail.append(cards);
+    if (selected < 0) {
+      const counts = visible.map(i => linksFor(data.schools[i]).length);
+      title.textContent = borough.value || "Citywide network";
+      cards.append(metric("Schools",visible.length),metric("With reachable POIs",counts.filter(n => n > 0).length),
+                   metric("Reachable pairs",counts.reduce((a,b) => a+b,0)));
+      const hint = document.createElement("p");
+      hint.className = "note";
+      hint.textContent = "Select a school on the map or search by name or ID.";
+      detail.append(hint);
+      return;
+    }
+    const school = data.schools[selected], links = [...linksFor(school)].sort((a,b) => a[1]-b[1]);
+    title.textContent = labelFor(school);
+    cards.append(metric("Reachable POIs",links.length),
+                 metric("Nearest walk",links.length ? links[0][1].toFixed(1) + " min" : "—"));
+    if (!school[5] || !links.length) {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = school[5] ? "No reachable candidates for the current filter." : "School point did not match a walking segment.";
+      detail.append(note);
+    }
+    for (const [i,minutes] of links) {
+      const button = document.createElement("button"), text = document.createElement("span"), time = document.createElement("span");
+      text.textContent = placeClass[i] + " · POI " + data.places[i][0];
+      time.textContent = minutes.toFixed(1) + " min";
+      button.append(text,time);
+      button.setAttribute("aria-pressed",String(destination === i));
+      button.onclick = () => {
+        destination = i;
+        renderMap();
+        list.querySelector('[aria-pressed="true"]').focus();
+      };
+      list.append(button);
+    }
+  }
+  function renderMap() {
+    svg.replaceChildren();
+    const scale = Math.min(svg.clientWidth/view[2],svg.clientHeight/view[3]);
+    const visible = [];
+    for (const [name,parts] of Object.entries(data.coast)) {
+      const d = parts.flat().map(ring => ring.map(([x,y],i) => (i ? "L" : "M") + x + "," + -y).join(" ")+"Z").join(" ");
+      element("path",{d,fill:!borough.value || borough.value===name ? "#fff" : "#eeeaf2",
+                      "fill-rule":"evenodd",stroke:"#aaa1b5","stroke-width":.8,"vector-effect":"non-scaling-stroke"},svg);
+    }
+    data.schools.forEach((school,i) => {
+      if (borough.value && school[2] !== borough.value) return;
+      visible.push(i);
+      if (i === selected) return;
+      const count = linksFor(school).length, bin = breaks.filter(n => count>n).length;
+      const dot = point(school[3], school[4], 3.1/scale,
+                        {fill:colors[bin],stroke:count ? "#fff" : "#766789","stroke-width":.65,
+                         "vector-effect":"non-scaling-stroke",class:"school",opacity:selected<0 ? .96 : .3});
+      element("title",{},dot).textContent = school[1] + " · " + count + " reachable candidates";
+      dot.addEventListener("click",() => {if (!moved) selectSchool(i);});
+    });
+    if (selected >= 0) {
+      const school = data.schools[selected], x = school[3], y = school[4];
+      for (const [i,minutes] of linksFor(school)) {
+        const [id,type,px,py] = data.places[i];
+        element("line",{x1:x,y1:-y,x2:px,y2:-py,stroke:i===destination ? "#773aa1" : "#9677b6",
+                        "stroke-width":i===destination ? 2.2 : .9,opacity:i===destination ? 1 : .62,
+                        "vector-effect":"non-scaling-stroke","pointer-events":"none"},svg);
+        const dot = point(px,py,(i===destination ? 5.5 : 3.6)/scale,
+                          {fill:i===destination ? "#4c226e" : "#8355ac",stroke:"#fff","stroke-width":.7,
+                           "vector-effect":"non-scaling-stroke"});
+        element("title",{},dot).textContent = type + " · POI " + id + " · " + minutes.toFixed(1) + " min";
+      }
+      element("rect",{x:x-5/scale,y:-y-5/scale,width:10/scale,height:10/scale,fill:"#381853",
+                      stroke:"white","stroke-width":1.2,"vector-effect":"non-scaling-stroke"},svg);
+    }
+    renderDetail(visible);
+  }
+  function selectSchool(index) {
+    selected = index;
+    destination = -1;
+    const s = data.schools[index];
+    search.value = labelFor(s);
+    if (borough.value && s[2] !== borough.value) borough.value = "";
+    setView(bounds([[s[3],s[4]],...linksFor(s).map(([i]) => data.places[i].slice(2,4))],580));
+    renderMap();
+  }
+  function clear() {
+    selected = destination = -1;
+    search.value = "";
+    setView(borough.value ? bounds(data.coast[borough.value].flat(2),1800) : base);
+    renderMap();
+  }
+  search.addEventListener("change",() => {
+    const query = search.value.trim().toLowerCase();
+    if (!query) return;
+    const index = schoolLabels.get(query) ?? data.schools.findIndex(s => s[1].toLowerCase().includes(query));
+    if (index >= 0) selectSchool(index);
+    else {title.textContent = "School not found";detail.replaceChildren();list.replaceChildren();}
+  });
+  borough.addEventListener("change",clear);
+  category.addEventListener("change",() => {destination=-1;renderMap();});
+  get("clear").onclick = clear;
+  get("reset").onclick = () => {setView(base);renderMap();};
+  function zoom(factor) {
+    const [x,y,w,h] = view;
+    const f = Math.min(2.2*base[2]/w, Math.max(.03*base[2]/w,factor));
+    setView([x+w*(1-f)/2,y+h*(1-f)/2,w*f,h*f]);
+    renderMap();
+  }
+  get("zoom-in").onclick = () => zoom(.72);
+  get("zoom-out").onclick = () => zoom(1/.72);
+  svg.addEventListener("pointerdown",event => {
+    if (event.button !== 0) return;
+    moved = false;
+    drag = {x:event.clientX,y:event.clientY,view:[...view]};
+  });
+  svg.addEventListener("pointermove",event => {
+    if (!drag) return;
+    const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+    if (Math.hypot(dx,dy) < 4 && !moved) return;
+    const [x,y,w,h] = drag.view;
+    const scale = Math.min(svg.clientWidth/w,svg.clientHeight/h);
+    moved = true;
+    setView([x-dx/scale,y-dy/scale,w,h]);
+  });
+  window.addEventListener("pointerup",() => {drag=null;});
+  window.addEventListener("pointercancel",() => {drag=null;});
+  new ResizeObserver(renderMap).observe(svg);
+  renderMap();
+})();
+</script>
+</html>
