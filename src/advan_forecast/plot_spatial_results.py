@@ -9,7 +9,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.path import Path as PlotPath
-from matplotlib.patches import Patch, PathPatch
+from matplotlib.patches import Patch, PathPatch, Polygon, Rectangle
+import matplotlib.patheffects as path_effects
 from matplotlib.collections import PatchCollection
 import numpy as np
 import pandas as pd
@@ -26,15 +27,17 @@ POPULATION_URL = ("https://www2.census.gov/programs-surveys/decennial/2020/data/
                   "01-Redistricting_File--PL_94-171/New_York/ny2020.pl.zip")
 CRS = "EPSG:26918"
 PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
-INK, LAND, WATER = "#192c3a", "#ffffff", "#f1f7fa"
+INK, ACCENT, LAND = "#172c3c", "#215978", "#f2f8ff"
 COUNTIES = {"005": "Bronx", "047": "Brooklyn", "061": "Manhattan",
             "081": "Queens", "085": "Staten Island"}
 BOROUGH_LABELS = {
-    "Bronx": (-73.842, 40.883), "Manhattan": (-74.037, 40.785),
-    "Queens": (-73.766, 40.715), "Brooklyn": (-73.925, 40.625),
-    "Staten\nIsland": (-74.154, 40.571),
+    "Bronx": ((.51, .90), (-73.896, 40.867)),
+    "Manhattan": ((.34, .735), (-73.988, 40.764)),
+    "Queens": ((.90, .72), (-73.790, 40.746)),
+    "Brooklyn": ((.38, .39), (-73.998, 40.655)),
+    "Staten Island": ((.135, .41), (-74.161, 40.617)),
 }
-PALETTE = ["#e1edf4", "#bbd8e9", "#82b9d6", "#438cba", "#246397", "#103f67"]
+PALETTE = ["#d6e9f8", "#afcfe9", "#76acd5", "#397fb4", "#1e5a91", "#0e365d"]
 RATE_BINS = [0, 1, 2, 5, 10, 20, np.inf]
 RATE_LABELS = ["0", ">0 to <1", "1 to <2", "2 to <5", "5 to <10", "10 to <20", "20 or more"]
 MIN_CBG_POPULATION = 1_000
@@ -142,36 +145,47 @@ def project(frame):
     return frame
 
 
-def draw_base(ax, paths, extent):
-    ax.set_facecolor(WATER)
+def draw_map(ax, paths, cbg_paths, colors, extent, inset=False):
+    ax.set_facecolor("white")
     ax.add_collection(PatchCollection([PathPatch(p) for p in paths], facecolor=LAND,
-                                      edgecolor="#8c9da6", linewidth=.55, zorder=1))
+                                      edgecolor="#8c9da6", linewidth=.45, zorder=1))
+    ax.add_collection(PatchCollection([PathPatch(p) for p in cbg_paths], facecolor=colors,
+                                      edgecolor="#8497a6", linewidth=.36 if inset else .20, zorder=2))
     ax.set(xlim=extent[:2], ylim=extent[2:], aspect="equal", xticks=[], yticks=[])
     for spine in ax.spines.values():
-        spine.set_color("#c3cdd2")
-        spine.set_linewidth(.7)
-    for name,(lon,lat) in BOROUGH_LABELS.items():
-        x,y=PROJECT.transform(lon,lat)
-        ax.text(x,y,name,ha="center",va="center",fontsize=9,fontweight="bold",
-                color=INK,zorder=6,bbox=dict(facecolor=WATER,alpha=.88,edgecolor="none",pad=1.6))
+        spine.set_visible(inset)
+        spine.set_color(ACCENT)
+        spine.set_linewidth(1.3)
 
 
-def map_tools(ax, extent):
-    xmin,xmax,ymin,ymax=extent
-    width,height=xmax-xmin,ymax-ymin
-    x,y=xmin+width*.065,ymin+height*.071
-    length=5000
-    ax.plot([x,x+length],[y,y],color=INK,lw=1.5,zorder=10,solid_capstyle="butt")
-    for pos in (x,x+length):
-        ax.plot([pos,pos],[y-280,y+280],color=INK,lw=.8,zorder=10)
-    ax.text(x,y+500,"0",ha="center",fontsize=8,color=INK,zorder=10)
-    ax.text(x+length,y+500,"5 km",ha="center",fontsize=8,color=INK,zorder=10)
-    nx=xmin+.92*width
-    ny=ymin+.85*height
-    ax.annotate("",xy=(nx,ny+.07*height),xytext=(nx,ny),
-                arrowprops=dict(arrowstyle="-|>",color=INK,lw=1.3),zorder=10)
-    ax.text(nx,ny+.075*height,"GN",ha="center",va="bottom",fontsize=8,
-            color=INK,fontweight="bold")
+def scale_bar(ax, extent, length_km, x_fraction, y_fraction):
+    xmin, xmax = extent[:2]
+    x = xmin + x_fraction * (xmax - xmin)
+    end = x + 1000 * length_km
+    transform = ax.get_xaxis_transform()
+    ax.plot([x, x, end, end], [y_fraction+.012, y_fraction, y_fraction, y_fraction+.012],
+            transform=transform, clip_on=False, color=INK, linewidth=1.25,
+            solid_capstyle="butt", zorder=8)
+    ax.text((x+end)/2, y_fraction+.018, f"{length_km} km", transform=transform,
+            ha="center", va="bottom", fontsize=9, color=INK, clip_on=False)
+
+
+def grid_north(ax):
+    tip, notch = (.91, .975), (.91, .939)
+    for base, fill in [((.895, .920), "white"), ((.925, .920), INK)]:
+        ax.add_patch(Polygon([tip, base, notch], closed=True, transform=ax.transAxes,
+                             facecolor=fill, edgecolor=INK, linewidth=1.05, zorder=8))
+    ax.text(.91, .912, "GN", transform=ax.transAxes, ha="center", va="top",
+            fontsize=9, color=INK, fontweight="bold")
+
+
+def label_location(ax, name, lonlat, text_position, fontsize=10):
+    annotation = ax.annotate(name, xy=PROJECT.transform(*lonlat), xytext=text_position,
+                             textcoords="axes fraction", ha="center", va="center",
+                             fontsize=fontsize, fontweight="bold", color=INK, zorder=7,
+                             arrowprops=dict(arrowstyle="-", color="#647988", lw=.75,
+                                             shrinkA=4, shrinkB=0))
+    annotation.set_path_effects([path_effects.withStroke(linewidth=2.7, foreground="white")])
 
 
 def color_handles(labels, palette):
@@ -180,17 +194,18 @@ def color_handles(labels, palette):
 
 
 def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year):
-    fig = plt.figure(figsize=(10.4, 7.7), facecolor="white")
-    fig.text(.055, .952, f"NYC third-space candidates by resident population | Late {year}",
-             fontsize=17.5, fontweight="bold", color=INK, va="top")
-    ax = fig.add_axes([.055, .07, .7, .8])
-    draw_base(ax, paths, extent)
-    map_tools(ax, extent)
+    fig = plt.figure(figsize=(13, 10), facecolor="white")
+    fig.text(.044, .962, f"NYC third-space candidates | Late {year}",
+             fontsize=24, fontweight="bold", color=INK, va="top")
+    main_ax = fig.add_axes([.033, .062, .688, .826])
+    inset = fig.add_axes([.757, .467, .204, .416], anchor="N")
+    center_x, center_y = PROJECT.transform(-73.9765, 40.7715)
+    zoom = (center_x-2480, center_x+2480, center_y-3800, center_y+3800)
     filled, colors = [], []
     for geom, count, area, residents in zip(geoms, counts, area_km2, population):
         if area <= 0 and residents == 0:
             continue
-        patches = [PathPatch(path) for path in polygon_patches([geom])]
+        patches = polygon_patches([geom])
         if not patches and residents:
             raise ValueError("A block group with residents disappeared after shoreline clipping")
         color = EXCLUDED_FILL
@@ -200,14 +215,33 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
             color = PALETTE[color_index] if count else LAND
         filled.extend(patches)
         colors.extend([color] * len(patches))
-    ax.add_collection(PatchCollection(filled, facecolor=colors, edgecolor="#a0afb7",
-                                      linewidth=.24, zorder=2))
-    handles = color_handles([*RATE_LABELS, f"Excluded: <{MIN_CBG_POPULATION:,}\nresidents"],
+    draw_map(main_ax, paths, filled, colors, extent)
+    draw_map(inset, paths, filled, colors, zoom, inset=True)
+    for name, (position, lonlat) in BOROUGH_LABELS.items():
+        label_location(main_ax, name, lonlat, position)
+    grid_north(main_ax)
+    scale_bar(main_ax, extent, 5, .82, .031)
+    scale_bar(inset, zoom, 1, .015, -.079)
+
+    x0, x1, y0, y1 = zoom
+    locator = Rectangle((x0, y0), x1-x0, y1-y0, fill=False, edgecolor=ACCENT,
+                        linewidth=1.45, zorder=8)
+    locator.set_path_effects([path_effects.withStroke(linewidth=3.1, foreground="white")])
+    main_ax.add_patch(locator)
+    main_ax.annotate("b", xy=(x0, y1), xytext=(-5, 4), textcoords="offset points",
+                     ha="right", va="bottom", fontweight="bold", color=ACCENT, zorder=9,
+                     path_effects=[path_effects.withStroke(linewidth=2.7, foreground="white")])
+    label_location(inset, "Central Park", (-73.965, 40.783), (.71, .77), fontsize=9)
+    label_location(inset, "Midtown", (-73.985, 40.756), (.54, .19), fontsize=9)
+    fig.text(.047, .887, "a", va="top", color=INK, fontweight="bold", fontsize=13)
+    fig.text(.756, .896, "b   Midtown and Central Park", color=INK, fontweight="bold", fontsize=11)
+    handles = color_handles([*RATE_LABELS, f"Excluded (<{MIN_CBG_POPULATION:,} residents)"],
                             [LAND, *PALETTE, EXCLUDED_FILL])
     legend = fig.legend(handles=handles, title="Candidates per 1,000\n2020 residents",
-                        loc="center left", bbox_to_anchor=(.748, .51), frameon=False,
-                        title_fontsize=10, fontsize=9, labelcolor=INK, labelspacing=.7)
-    legend.get_title().set_color(INK)
+                        loc="upper left", bbox_to_anchor=(.755, .422), frameon=False,
+                        title_fontsize=11, fontsize=10, labelcolor=INK, labelspacing=.65,
+                        borderaxespad=0, alignment="left")
+    legend.get_title().set(color=INK, fontweight="bold")
     return fig
 
 
