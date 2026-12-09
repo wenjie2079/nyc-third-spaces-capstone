@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 import matplotlib
 matplotlib.use("Agg")
@@ -24,6 +25,8 @@ from shapely.geometry.polygon import orient
 ROOT = Path(__file__).resolve().parents[2]
 BOUNDARY_URL = "https://data.cityofnewyork.us/resource/gthc-hcne.geojson?$limit=10"
 CBG_URL = "https://www2.census.gov/geo/tiger/TIGER2020/BG/tl_2020_36_bg.zip"
+POPULATION_URL = ("https://www2.census.gov/programs-surveys/decennial/2020/data/"
+                  "01-Redistricting_File--PL_94-171/New_York/ny2020.pl.zip")
 CRS = "EPSG:26918"
 PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
 INK, LAND, WATER = "#192c3a", "#eeefea", "#f7fafb"
@@ -39,6 +42,9 @@ GRID_LABELS = ["1-5", "6-15", "16-30", "31-60", "61-120", "121+"]
 DENSITY_BINS = [0, 20, 50, 100, 250, 500, np.inf]
 DENSITY_LABELS = ["0", ">0-<20", "20-<50", "50-<100", "100-<250", "250-<500", "500+"]
 PALETTE = ["#e1edf4", "#bbd8e9", "#82b9d6", "#438cba", "#246397", "#103f67"]
+RATE_BINS = [0, 1, 2, 5, 10, 20, np.inf]
+RATE_LABELS = ["0", ">0 to <1", "1 to <2", "2 to <5", "5 to <10", "10 to <20", "20 or more"]
+NO_RESIDENTS = "#dcdcd7"
 
 
 def get_boundaries(path):
@@ -55,6 +61,33 @@ def get_boundaries(path):
     if {f["properties"]["boroname"] for f in features} != expected:
         raise ValueError("Boundary file must contain New York City's five boroughs")
     return {f["properties"]["boroname"]: shape(f["geometry"]) for f in features}
+
+
+def cache_download(url, path):
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with urlopen(url, timeout=60) as response:
+            data = response.read()
+        path.write_bytes(data)
+
+
+def read_population(path, geoids):
+    cache_download(POPULATION_URL, path)
+    populations = {}
+    with ZipFile(path) as archive, archive.open("nygeo2020.pl") as geoheader:
+        for line in geoheader:
+            fields = line.split(b"|")
+            # The PL 94-171 geoheader stores SUMLEV, GEOCODE and POP100 in fields 3, 10 and 91.
+            if fields[2] != b"150":
+                continue
+            geoid = fields[9].decode("ascii")
+            if geoid.startswith("36") and geoid[2:5] in COUNTIES:
+                if geoid in populations:
+                    raise ValueError(f"Duplicate population record for block group {geoid}")
+                populations[geoid] = int(fields[90])
+    if set(geoids) != populations.keys() or min(populations.values()) < 0:
+        raise ValueError("2020 Census population records must match the block-group boundaries")
+    return np.array([populations[geoid] for geoid in geoids])
 
 
 def polygons(geometry):
@@ -83,11 +116,7 @@ def polygon_patches(geometries):
 
 
 def cbg_distribution(path, latest, boroughs):
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with urlopen(CBG_URL, timeout=60) as response:
-            data = response.read()
-        path.write_bytes(data)
+    cache_download(CBG_URL, path)
     with shapefile.Reader(str(path)) as source:
         records = [item for item in source.iterShapeRecords()
                    if item.record.STATEFP == "36" and item.record.COUNTYFP in COUNTIES]
@@ -106,7 +135,8 @@ def cbg_distribution(path, latest, boroughs):
         mask = (counties == county) & (area_km2 > 0)
         coastline = boroughs[borough].simplify(.000025, preserve_topology=True)
         clipped[mask] = intersection(geoms[mask], coastline)
-    return clipped, counts, area_km2
+    geoids = [item.record.GEOID for item in records]
+    return clipped, counts, area_km2, geoids
 
 
 def project(frame):
@@ -235,29 +265,81 @@ def cbg_maps(geoms, counts, area_km2, paths, extent, year):
     return fig
 
 
+def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year):
+    fig = plt.figure(figsize=(10.4, 7.7), facecolor="white")
+    fig.text(.055, .952, f"NYC third-space candidates by resident population | Late {year}",
+             fontsize=17.5, fontweight="bold", color=INK, va="top")
+    ax = fig.add_axes([.055, .07, .7, .8])
+    draw_base(ax, paths, extent)
+    map_tools(ax, extent)
+    filled, colors, no_residents = [], [], []
+    for geom, count, area, residents in zip(geoms, counts, area_km2, population):
+        if area <= 0 and residents == 0:
+            continue
+        patches = [PathPatch(path) for path in polygon_patches([geom])]
+        if not patches and residents:
+            raise ValueError("A block group with residents disappeared after shoreline clipping")
+        if residents == 0:
+            no_residents.extend(patches)
+            continue
+        rate = count * 1000 / residents
+        color_index = np.searchsorted(RATE_BINS, rate, side="right") - 1
+        filled.extend(patches)
+        colors.extend([PALETTE[color_index] if count else LAND] * len(patches))
+    ax.add_collection(PatchCollection(filled, facecolor=colors, edgecolor="#a0afb7",
+                                      linewidth=.24, zorder=2))
+    ax.add_collection(PatchCollection(no_residents, facecolor=NO_RESIDENTS,
+                                      edgecolor="#82898f", hatch="///", linewidth=.24, zorder=3))
+    handles = color_handles(RATE_LABELS, [LAND, *PALETTE])
+    handles.append(Patch(facecolor=NO_RESIDENTS, edgecolor="#82898f", hatch="///",
+                         linewidth=.4, label="No residents"))
+    legend = fig.legend(handles=handles, title="Candidates per 1,000\n2020 residents",
+                        loc="center left", bbox_to_anchor=(.748, .51), frameon=False,
+                        title_fontsize=10, fontsize=9, labelcolor=INK, labelspacing=.7)
+    legend.get_title().set_color(INK)
+    return fig
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results",type=Path,default=ROOT/"outputs/advan_forecast")
     parser.add_argument("--boundaries",type=Path,default=ROOT/"data/advan_forecast/nyc_boroughs.geojson")
     parser.add_argument("--block-groups", type=Path, default=ROOT/"data/advan_forecast/tl_2020_36_bg.zip")
+    parser.add_argument("--cbg-per-capita", action="store_true",
+                        help="Write one map using candidates per 1,000 residents")
+    parser.add_argument("--population", type=Path, default=ROOT/"data/advan_forecast/ny2020.pl.zip",
+                        help="Local New York PL 94-171 summary file ZIP")
     args=parser.parse_args()
     boroughs=get_boundaries(args.boundaries)
     paths=polygon_patches(boroughs.values())
     latest=project(pd.read_csv(args.results/"latest_candidate_ranking.csv",dtype={"id_store":str}))
     years=pd.to_datetime(latest.forecast_start).dt.year.unique()
-    if len(years) != 1 or len(latest) < 100:
-        raise ValueError("Expected a single forecast year and at least 100 ranked candidates")
+    if len(years) != 1:
+        raise ValueError("Expected a single forecast year")
     year=years[0]
     xs,ys=np.vstack([p.vertices for p in paths]).T
     extent=(xs.min()-2000,xs.max()+2000,ys.min()-2600,ys.max()+2600)
     inside=latest.x.between(*extent[:2]) & latest.y.between(*extent[2:])
     if not inside.all():
         raise ValueError(f"{(~inside).sum()} POIs lie outside the map extent. Review their coordinates.")
-    geoms, counts, area_km2 = cbg_distribution(args.block_groups, latest, boroughs)
-    charts=[overview(latest,paths,extent,year),cbg_maps(geoms,counts,area_km2,paths,extent,year)]
+    geoms, counts, area_km2, geoids = cbg_distribution(args.block_groups, latest, boroughs)
     metadata = {"Title": f"NYC third-space candidate distribution, {year}",
                 "Subject": "Advan Weekly Patterns+; NYC DCP shoreline-clipped borough boundaries; "
                            "2020 US Census TIGER/Line block groups; NAD83 / UTM 18N (EPSG:26918)"}
+    if args.cbg_per_capita:
+        population = read_population(args.population, geoids)
+        fig = cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
+        metadata["Subject"] += "; 2020 US Census PL 94-171 population (POP100)"
+        stem = args.results/f"{year}_cbg_candidates_per_1000_residents"
+        fig.savefig(stem.with_suffix(".pdf"), metadata=metadata, facecolor="white")
+        fig.savefig(stem.with_suffix(".png"), dpi=300, facecolor="white")
+        plt.close(fig)
+        print(f"Mapped {len(latest):,} candidates. In block groups with zero residents: "
+              f"{counts[population == 0].sum():,} candidates.")
+        return
+    if len(latest) < 100:
+        raise ValueError("Expected at least 100 ranked candidates for the citywide overview")
+    charts=[overview(latest,paths,extent,year),cbg_maps(geoms,counts,area_km2,paths,extent,year)]
     with PdfPages(args.results/f"{year}_spatial_results.pdf",metadata=metadata) as pdf:
         for fig,stem in zip(charts,("forecast_distribution","cbg_distribution")):
             pdf.savefig(fig,facecolor="white")
