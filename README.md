@@ -2,7 +2,7 @@
 
 An NYU CUSP Capstone project analyzing the accessibility, availability, and community needs of third spaces for children and older adults in New York City through qualitative research, spatial analysis, and interactive data visualization.
 
-The [Advan forecasting pipeline](src/advan_forecast/README.md) ranks potential third-space locations based on predicted patterns of sustained visits. The method notes explain the 2025 model selection and 2026 holdout results.
+The Advan analysis maps places with sustained visitation and dwell patterns observed in 2026 and ranks eligible locations for a 13-week CatBoost forecast. The method notes explain the forecast rules, 2025 model selection, 2026 holdout results, and how to reproduce both maps. [Advan analysis and forecast README](src/advan_forecast/README.md)
 
 ## Setup
 

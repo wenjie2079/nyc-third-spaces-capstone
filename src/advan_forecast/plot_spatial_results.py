@@ -1,4 +1,4 @@
-"""Map 2026 observed Advan candidates per 10,000 block group residents."""
+"""Map observed Advan candidates and the frozen CatBoost forecast."""
 import argparse
 import json
 from pathlib import Path
@@ -8,6 +8,7 @@ from zipfile import ZipFile
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.path import Path as PlotPath
 from matplotlib.patches import Patch, PathPatch, Polygon, Rectangle
 import matplotlib.patheffects as path_effects
@@ -43,6 +44,8 @@ RATE_BREAKS = [1, 5, 10, 20]
 RATE_LABELS = ["0 to 1", ">1 to <5", "5 to <10", "10 to <20", "20 or more"]
 MIN_CBG_POPULATION = 1_000
 EXCLUDED_FILL = "#e3e4e5"
+TOP_K = 100
+LEADING_RANKS = 25
 
 
 def get_boundaries(path):
@@ -146,12 +149,10 @@ def project(frame):
     return frame
 
 
-def draw_map(ax, paths, cbg_paths, colors, extent, inset=False):
+def draw_map(ax, paths, extent, inset=False):
     ax.set_facecolor("white")
     ax.add_collection(PatchCollection([PathPatch(p) for p in paths], facecolor=LAND,
                                       edgecolor="#8c9da6", linewidth=.45, zorder=1))
-    ax.add_collection(PatchCollection([PathPatch(p) for p in cbg_paths], facecolor=colors,
-                                      edgecolor="#8497a6", linewidth=.36 if inset else .20, zorder=2))
     ax.set(xlim=extent[:2], ylim=extent[2:], aspect="equal", xticks=[], yticks=[])
     for spine in ax.spines.values():
         spine.set_visible(inset)
@@ -201,28 +202,15 @@ def color_handles(labels, palette):
             for label, color in zip(labels, palette)]
 
 
-def cbg_population_map(geoms, area_km2, population, classes, paths, extent, period):
+def map_layout(title, paths, extent):
     fig = plt.figure(figsize=(13, 10), facecolor="white")
-    start, end = period
-    date_range = f"{start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
-    fig.text(.044, .962, f"NYC third-space candidates | {date_range}",
-             fontsize=24, fontweight="bold", color=INK, va="top")
+    fig.text(.044, .962, title, fontsize=21, fontweight="bold", color=INK, va="top")
     main_ax = fig.add_axes([.033, .062, .688, .826])
     inset = fig.add_axes([.757, .467, .204, .416], anchor="N")
     center_x, center_y = PROJECT.transform(-73.9937, 40.7367)
     zoom = (center_x-2800, center_x+2800, center_y-4100, center_y+4100)
-    filled, colors = [], []
-    for geom, area, residents, color_index in zip(geoms, area_km2, population, classes):
-        if area <= 0 and residents == 0:
-            continue
-        patches = polygon_patches([geom])
-        if not patches and residents:
-            raise ValueError("A block group with residents disappeared after shoreline clipping")
-        color = EXCLUDED_FILL if color_index < 0 else PALETTE[color_index]
-        filled.extend(patches)
-        colors.extend([color] * len(patches))
-    draw_map(main_ax, paths, filled, colors, extent)
-    draw_map(inset, paths, filled, colors, zoom, inset=True)
+    draw_map(main_ax, paths, extent)
+    draw_map(inset, paths, zoom, inset=True)
     for name, (position, lonlat) in BOROUGH_LABELS.items():
         label_location(main_ax, name, lonlat, position)
     north_arrow(main_ax, extent)
@@ -241,14 +229,62 @@ def cbg_population_map(geoms, area_km2, population, classes, paths, extent, peri
     label_location(inset, "Lower Manhattan", (-74.007, 40.711), (.61, .14), fontsize=9)
     fig.text(.047, .887, "a", va="top", color=INK, fontweight="bold", fontsize=13)
     fig.text(.756, .896, "b   Midtown and Lower Manhattan", color=INK, fontweight="bold", fontsize=10)
-    handles = color_handles([*RATE_LABELS, f"Excluded (<{MIN_CBG_POPULATION:,} residents)"],
-                            [*PALETTE, EXCLUDED_FILL])
-    legend = fig.legend(handles=handles, title=f"Candidates per {RATE_SCALE:,}\nresidents",
+    return fig, main_ax, inset
+
+
+def map_legend(fig, handles, title):
+    legend = fig.legend(handles=handles, title=title,
                         loc="upper left", bbox_to_anchor=(.755, .422), frameon=False,
                         title_fontsize=11, fontsize=10, labelcolor=INK, labelspacing=.65,
                         borderaxespad=0, alignment="left")
     legend.get_title().set(color=INK, fontweight="bold")
+
+
+def cbg_population_map(geoms, area_km2, population, classes, paths, extent, period):
+    start, end = period
+    date_range = f"{start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
+    fig, main_ax, inset = map_layout(f"Observed third-space candidates | {date_range}", paths, extent)
+    filled, colors = [], []
+    for geom, area, residents, color_index in zip(geoms, area_km2, population, classes):
+        if area <= 0 and residents == 0:
+            continue
+        patches = polygon_patches([geom])
+        if not patches and residents:
+            raise ValueError("A block group with residents disappeared after shoreline clipping")
+        color = EXCLUDED_FILL if color_index < 0 else PALETTE[color_index]
+        filled.extend(patches)
+        colors.extend([color] * len(patches))
+    for ax, linewidth in [(main_ax, .20), (inset, .36)]:
+        ax.add_collection(PatchCollection([PathPatch(p) for p in filled], facecolor=colors,
+                                          edgecolor="#8497a6", linewidth=linewidth, zorder=2))
+    handles = color_handles([*RATE_LABELS, f"Excluded (<{MIN_CBG_POPULATION:,} residents)"],
+                            [*PALETTE, EXCLUDED_FILL])
+    map_legend(fig, handles, f"Candidates per {RATE_SCALE:,}\nresidents")
     return fig
+
+
+def forecast_map(ranked, paths, extent, period):
+    start, end = period
+    fig, main_ax, inset = map_layout(
+        f"CatBoost forecast | {start:%b %d, %Y} to {end:%b %d, %Y}", paths, extent)
+    handles = []
+    for group, color, size, label in [
+        (ranked[ranked["rank"] <= LEADING_RANKS], "#103d6a", 37, f"1 to {LEADING_RANKS}"),
+        (ranked[ranked["rank"] > LEADING_RANKS], "#5999ca", 23, f"{LEADING_RANKS + 1} to {TOP_K}"),
+    ]:
+        for ax in (main_ax, inset):
+            ax.scatter(group.x, group.y, s=size, c=color, edgecolors="white", linewidths=.55,
+                       zorder=5 if size == 37 else 4)
+        handles.append(Line2D([], [], marker="o", linestyle="none", markerfacecolor=color,
+                              markeredgecolor="white", markersize=size ** .5 + 1, label=label))
+    map_legend(fig, handles, f"Citywide rank among the\ntop {TOP_K} forecast locations")
+    return fig
+
+
+def save_map(fig, stem, metadata):
+    fig.savefig(stem.with_suffix(".pdf"), metadata=metadata, facecolor="white")
+    fig.savefig(stem.with_suffix(".png"), dpi=300, facecolor="white")
+    plt.close(fig)
 
 
 def main():
@@ -271,11 +307,24 @@ def main():
         raise ValueError(f"Expected one observed period within {year}")
     period = tuple(periods.iloc[0])
     candidates = project(observed.loc[observed.observed_candidate])
+    protocol = json.loads((args.results / "frozen_protocol.json").read_text(encoding="utf-8"))
+    if not protocol["frozen_method"].startswith("catboost_") or protocol["forecast_weeks"] != 13:
+        raise ValueError("Expected the frozen 13-week CatBoost forecast")
+    forecast = pd.read_csv(args.results / "latest_candidate_ranking.csv",
+                           dtype={"id_store": str}, parse_dates=["forecast_start", "forecast_end"])
+    shortlist = project(forecast.nsmallest(TOP_K, "rank"))
+    windows = forecast[["forecast_start", "forecast_end"]].drop_duplicates()
+    if len(windows) != 1 or not np.array_equal(shortlist["rank"], np.arange(1, TOP_K + 1)):
+        raise ValueError(f"Expected one forecast window with a complete top {TOP_K}")
+    forecast_period = tuple(windows.iloc[0])
+    if forecast_period[1] - forecast_period[0] != pd.Timedelta(weeks=13, days=-1):
+        raise ValueError("The forecast window must span 13 calendar weeks")
     xs,ys=np.vstack([p.vertices for p in paths]).T
     extent=(xs.min()-2000,xs.max()+2000,ys.min()-2600,ys.max()+2600)
-    inside=candidates.x.between(*extent[:2]) & candidates.y.between(*extent[2:])
-    if not inside.all():
-        raise ValueError(f"{(~inside).sum()} POIs lie outside the map extent. Review their coordinates.")
+    for locations in (candidates, shortlist):
+        inside = locations.x.between(*extent[:2]) & locations.y.between(*extent[2:])
+        if not inside.all():
+            raise ValueError(f"{(~inside).sum()} POIs lie outside the map extent. Review their coordinates.")
     geoms, counts, area_km2, geoids = cbg_distribution(args.block_groups, candidates, boroughs)
     metadata = {"Title": f"NYC observed third-space candidates, {year}",
                 "Subject": f"Advan Weekly Patterns+ observed from {period[0]:%Y-%m-%d} "
@@ -290,14 +339,18 @@ def main():
     fig = cbg_population_map(geoms, area_km2, population, classes, paths, extent, period)
     metadata["Subject"] += ("; 2020 US Census PL 94-171 population (POP100)"
                             f"; minimum block group population: {MIN_CBG_POPULATION:,}")
-    stem = args.results/f"{year}_cbg_candidates_per_{RATE_SCALE}_residents"
-    fig.savefig(stem.with_suffix(".pdf"), metadata=metadata, facecolor="white")
-    fig.savefig(stem.with_suffix(".png"), dpi=300, facecolor="white")
-    plt.close(fig)
+    save_map(fig, args.results / f"{year}_cbg_candidates_per_{RATE_SCALE}_residents", metadata)
+    fig = forecast_map(shortlist, paths, extent, forecast_period)
+    save_map(fig, args.results / f"{forecast_period[0]:%Y-%m-%d}_catboost_top{TOP_K}",
+             {"Title": f"NYC CatBoost forecast: Top {TOP_K} candidates",
+              "Subject": f"Advan Weekly Patterns+; {protocol['frozen_method']}; "
+                         f"{forecast_period[0]:%Y-%m-%d} to {forecast_period[1]:%Y-%m-%d}; "
+                         "NYC DCP borough boundaries; NAD83 / UTM 18N (EPSG:26918)"})
     print(f"Included {included.sum():,} block groups with {counts[included].sum():,} candidates. "
           f"Excluded {(~included).sum():,} block groups with {counts[~included].sum():,} candidates.")
     class_counts = np.bincount(classes[included], minlength=len(RATE_LABELS))
     print(dict(zip(RATE_LABELS, class_counts.tolist())))
+    print(f"Mapped {len(shortlist)} CatBoost forecast locations from {len(forecast):,} ranks.")
 
 
 if __name__=="__main__":

@@ -31,7 +31,7 @@ Use `--cache` on both scripts to share a different cache path. Use `--out` to wr
 
 Only the source Parquet files dated January 4, 2021 to October 19, 2026 are read. The October 19 file contains the week ending October 25. Preparation subsets the five boroughs by POI CBG prefix and the same candidate-category list used in the 2020 pilot. Rows lacking a usable NYC CBG are excluded. It checks the one-file-per-week pattern, weekly coverage, and POI-week uniqueness. It leaves the source unchanged.
 
-## 2026 observed candidates and report map
+## Observed and forecast maps
 
 ```sh
 python -m pip install matplotlib pyproj "shapely>=2" "pyshp>=2.3"
@@ -39,21 +39,35 @@ python src/advan_forecast/observed_candidates.py
 python src/advan_forecast/plot_spatial_results.py
 ```
 
+### Observed third-space candidates, January 5 to October 25, 2026
+
 The 2026 calculation uses the 42 complete weeks from January 5 to October 25 in the archived Advan release. January 1 to 4 belong to a cross-year week and are excluded because weekly dwell and unique visitor counts cannot be split by day. The analysis covers 38,336 distinct POIs in the candidate categories. Of these, 27,226 have sufficient observations and 3,280 meet the sustained behavior rule.
 
 For each POI, use the category and coordinates from its last observed week. Score only weeks in that category with both a valid 21–60 minute dwell share and a valid visits-per-visitor ratio. Calculate midrank percentiles over the observed 2026 POI-weeks within each category. The average of the two percentiles must reach 75 and each must reach 50 for a high week. A candidate needs valid observations in at least three quarters of the available weeks (32 of 42 in this release), with at least two thirds of its valid weeks classified as high. This is a descriptive proxy based on aggregate visits and dwell behavior.
 
-The map reads `2026_observed_candidates.csv` and writes one map as a single-page PDF and a 300 dpi PNG. The citywide map and the inset from Midtown through Lower Manhattan share a legend and have their own scale bars. Each POI is assigned to its containing 2020 Census block group. For block groups with at least 1,000 residents, the rate divides the number of observed candidates by the 2020 resident population and multiplies by 10,000. Light gray identifies excluded block groups, which contain 859 of the 3,280 candidates in this release.
+The map reads `2026_observed_candidates.csv`. Each POI is assigned to its containing 2020 Census block group. For block groups with at least 1,000 residents, the rate divides the number of observed candidates by the 2020 resident population and multiplies by 10,000. Light gray identifies excluded block groups, which contain 859 of the 3,280 candidates in this release.
 
 Population comes from `POP100` in the [New York 2020 Census PL 94-171 geographic header](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/New_York/). The map uses [2020 Census TIGER/Line block groups](https://www.census.gov/cgi-bin/geo/shapefiles/index.php?layergroup=Block+Groups&year=2020) clipped for display to the [NYC DCP borough shorelines](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data), in NAD83 / UTM zone 18N (EPSG:26918). The first run caches these public inputs. Pass `--population`, `--block-groups`, or `--boundaries` to use local copies.
 
-The map uses five classes per 10,000 residents: 0 through 1, above 1 to below 5, 5 to below 10, 10 to below 20, and 20 or more. Rates are calculated before classification without rounding.
+The map uses five classes per 10,000 residents (0 through 1, above 1 to below 5, 5 to below 10, 10 to below 20, and 20 or more). Rates are calculated before classification without rounding.
 
-## Outcome
+### CatBoost forecast, October 26, 2026 to January 24, 2027
 
-For each forecast start, the preceding 52 weeks define the empirical percentiles of two features within each venue category. Dwell share is the 21–60 minute count divided by the sum of the five supplied dwell buckets. Visits divided by weekly visitors is the mean visit-days proxy. The mean percentile must be at least 75 and each percentile at least 50 for a high week. The percentiles are frozen separately at each forecast origin.
+The forecast map reads `latest_candidate_ranking.csv` and checks the selected method in `frozen_protocol.json`. It marks the 100 highest-ranked POIs from 20,937 eligible locations. Dark blue shows citywide ranks 1 to 25 and light blue shows ranks 26 to 100.
 
-The ranking universe consists of POIs with a record at the latest available week, at least 10 valid weeks in the prior 13, and strictly fewer than one third high weeks. The outcome is positive if at least two thirds of the following valid weeks are high, with at least 10 valid future weeks. Invalid or missing observations are unknown. Observations must match the POI's category at the forecast origin.
+Each map is exported as a single-page PDF and a 300 dpi PNG. Both use the same citywide extent and the same Midtown through Lower Manhattan inset, with a scale bar for each view.
+
+## How the CatBoost forecast works
+
+**1. Build a weekly behavior score.** The input covers New York City POIs in the project’s candidate NAICS categories. The two weekly indicators are the share of visits lasting 21 to 60 minutes (out of the five reported dwell buckets) and weekly visits divided by weekly unique visitors. The ratio measures average visit frequency within a week. Individual return visits across weeks are unavailable. A valid week has both indicators and matches the POI's NAICS category at the forecast origin.
+
+At each forecast origin, transform each indicator to a midrank percentile against valid POI-week observations in the same NAICS category during the preceding 52 weeks. The reference includes POIs present in the last pre-forecast week and requires at least 30 valid POI-weeks per category. A week qualifies as high if each percentile is at least 50 and their mean is at least 75. Keep this reference fixed when evaluating the 13-week outcome.
+
+**2. Screen for locations eligible for a transition.** A POI needs a record in the latest pre-forecast week, at least 10 valid weeks in the preceding 13, and high weeks in strictly fewer than one third of those valid weeks. These criteria focus the forecast on locations whose recent behavior leaves room for a sustained increase.
+
+**3. Define the training label.** Examine the 13 weeks beginning on the forecast start date. With at least 10 valid follow-up weeks, assign a positive label if at least two thirds of those weeks qualify as high. Assign a negative label if observable follow-up falls below that fraction. Treat locations with fewer than 10 valid follow-up weeks as unknown and exclude them from training.
+
+**4. Fit and rank.** CatBoost uses recent behavior level, change, high-week share and observation coverage, plus lagged summaries of dwell, visit frequency, visits, visitors and weekend share. The inputs also include calendar seasonality, NAICS category and borough. At the latest forecast origin, sort eligible POIs by the selected model's positive-class score in descending order and break ties by POI ID. The score ranks the chance of meeting the Advan proxy. Survey responses are needed to assess whether residents use these places for social connection, relaxation or community activities.
 
 ## Model selection and evaluation
 
@@ -70,6 +84,7 @@ The forecast ranking uses data through October 25, 2026 for a forecast covering 
 - 2026_holdout_subgroups.csv summarizes those rows by borough and Advan category.
 - latest_candidate_ranking.csv lists all eligible locations for the latest forecast. ranking_score is on the selected method's original scale and should be interpreted as a ranking signal.
 - 2026_observed_candidates.csv lists the observed-period POIs with coverage, high-week counts, their median weekly indicators, and the `observed_candidate` flag.
+- `2026_cbg_candidates_per_10000_residents` and `2026-10-26_catboost_top100` are the observed and forecast map filenames in PDF and PNG formats.
 - frozen_protocol.json records the model selected using 2025 and the outcome definition.
 - selected_catboost.cbm contains the frozen model.
 
