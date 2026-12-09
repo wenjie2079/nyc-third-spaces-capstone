@@ -29,6 +29,15 @@ python src/advan_forecast/run_experiment.py
 
 Use `--cache` on both scripts to share a different cache path. Use `--out` to write the experiment to another directory. Keep raw inputs and venue-level results in approved locations.
 
+## Make the report maps
+
+```sh
+python -m pip install matplotlib pyproj "shapely>=2"
+python src/advan_forecast/plot_spatial_results.py
+```
+
+The first run fetches the [NYC Department of City Planning's shoreline-clipped borough boundaries](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data) to the local data directory. Pass `--boundaries` to reuse a particular GeoJSON release. The PDF and two 300 dpi PNGs are written to the local results directory. Both report pages use NAD83 / UTM zone 18N and the same geographic extent. The 1 km grid counts eligible POIs in each projected cell. Counts depend on both the model's eligibility rule and the provider's coverage. For each holdout window, the map uses the location in the last observed weekly file before that window begins, with vendor coordinates retained when a point falls just beyond the shoreline geometry.
+
 Only the source Parquet files dated January 4, 2021 to October 19, 2026 are read. The October 19 file contains the week ending October 25. Preparation subsets the five boroughs by POI CBG prefix and the same candidate-category list used in the 2020 pilot. Rows lacking a usable NYC CBG are excluded. It checks the one-file-per-week pattern, weekly coverage, and POI-week uniqueness. It leaves the source unchanged.
 
 ## Outcome
