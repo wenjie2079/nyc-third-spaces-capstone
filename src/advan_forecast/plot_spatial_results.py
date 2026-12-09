@@ -1,4 +1,4 @@
-"""Map 2026 observed Advan candidates per 1,000 block group residents."""
+"""Map 2026 observed Advan candidates per 10,000 block group residents."""
 import argparse
 import json
 from pathlib import Path
@@ -38,10 +38,11 @@ BOROUGH_LABELS = {
     "Staten Island": ((.135, .41), (-74.161, 40.617)),
 }
 PALETTE = ["#c6dff4", "#9bc4e7", "#659fce", "#387eb5", "#205b91", "#0e365d"]
-# Give positive rates below 1, which contain most mapped candidates' block groups, three classes.
-RATE_BINS = [0, 0.6, 0.8, 1, 1.5, 2.5, np.inf]
-RATE_LABELS = ["0", ">0 to <0.6", "0.6 to <0.8", "0.8 to <1", "1 to <1.5",
-               "1.5 to <2.5", "2.5 or more"]
+RATE_SCALE = 10_000
+# Split the low positive rates to show variation where block groups are concentrated.
+RATE_BINS = [0, 5, 8, 10, 15, 25, np.inf]
+RATE_LABELS = ["0", ">0 to <5", "5 to <8", "8 to <10", "10 to <15",
+               "15 to <25", "25 or more"]
 MIN_CBG_POPULATION = 1_000
 EXCLUDED_FILL = "#e3e4e5"
 
@@ -221,7 +222,7 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, perio
             raise ValueError("A block group with residents disappeared after shoreline clipping")
         color = EXCLUDED_FILL
         if residents >= MIN_CBG_POPULATION:
-            rate = count * 1000 / residents
+            rate = count * RATE_SCALE / residents
             color_index = np.searchsorted(RATE_BINS, rate, side="right") - 1
             color = PALETTE[color_index] if count else LAND
         filled.extend(patches)
@@ -248,7 +249,7 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, perio
     fig.text(.756, .896, "b   Midtown and Lower Manhattan", color=INK, fontweight="bold", fontsize=10)
     handles = color_handles([*RATE_LABELS, f"Excluded (<{MIN_CBG_POPULATION:,} residents)"],
                             [LAND, *PALETTE, EXCLUDED_FILL])
-    legend = fig.legend(handles=handles, title="Candidates per 1,000\n2020 residents",
+    legend = fig.legend(handles=handles, title=f"Candidates per {RATE_SCALE:,}\nresidents",
                         loc="upper left", bbox_to_anchor=(.755, .422), frameon=False,
                         title_fontsize=11, fontsize=10, labelcolor=INK, labelspacing=.65,
                         borderaxespad=0, alignment="left")
@@ -290,7 +291,7 @@ def main():
     fig = cbg_population_map(geoms, counts, area_km2, population, paths, extent, period)
     metadata["Subject"] += ("; 2020 US Census PL 94-171 population (POP100)"
                             f"; minimum block group population: {MIN_CBG_POPULATION:,}")
-    stem = args.results/f"{year}_cbg_candidates_per_1000_residents"
+    stem = args.results/f"{year}_cbg_candidates_per_{RATE_SCALE}_residents"
     fig.savefig(stem.with_suffix(".pdf"), metadata=metadata, facecolor="white")
     fig.savefig(stem.with_suffix(".png"), dpi=300, facecolor="white")
     plt.close(fig)
@@ -298,7 +299,7 @@ def main():
     print(f"Included {included.sum():,} block groups with {counts[included].sum():,} candidates. "
           f"Excluded {(~included).sum():,} block groups with {counts[~included].sum():,} candidates.")
     positive = included & (counts > 0)
-    class_counts, _ = np.histogram(counts[positive] * 1000 / population[positive], bins=RATE_BINS)
+    class_counts, _ = np.histogram(counts[positive] * RATE_SCALE / population[positive], bins=RATE_BINS)
     print(dict(zip(RATE_LABELS, [int((included & (counts == 0)).sum()), *class_counts.tolist()])))
 
 
