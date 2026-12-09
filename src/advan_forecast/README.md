@@ -94,6 +94,21 @@ The percentage-point change subtracts the latest observed 13-week transition rat
 
 The two-panel figure uses the same category order in both panels. The left panel shows observed candidate shares and the right panel compares observed and forecast 13-week transition rates. Points and bars are descriptive estimates. Both panels omit civic and social organizations because each comparison group contains only one location. The category CSV retains that category and the denominators for all estimates. The figure exports to PDF, SVG, and 600 dpi PNG.
 
+## School-to-candidate walking network
+
+After generating the observed candidates, build the 15-minute bipartite network:
+
+```sh
+python -m pip install networkx osmium pyproj "shapely>=2.1" pyshp
+python src/advan_forecast/school_walk_network.py
+```
+
+The two node sets are school records in the [NYC DOE School Point Locations](https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr) August 2024 layer and all POIs that met the 2026 observed behavior rule. School records retain ATS identifiers and building codes for identifying co-located schools. The block-group population threshold applies to the rate map only.
+
+The street graph uses the [BBBike NYC extract of OpenStreetMap](https://download.bbbike.org/osm/bbbike/NewYork/). It includes public pedestrian paths and streets that permit walking. Shortest-path distance uses projected segment lengths along shared OSM nodes. School and POI points connect to the nearest eligible segment with a straight-line connector of at most 100 m. Connections are included in route length. A route of at most 1,200 m forms an edge, corresponding to 15 minutes at 4.8 km/h. For a large [NYC Parks property](https://data.cityofnewyork.us/Recreation/Parks-Properties/enfh-gkve) with a unique candidate point and a unique property match, the route can end where a walkable at-grade segment crosses the park boundary. Other candidates use their recorded point. These crossings approximate entrances. The model does not account for hours, entry fees, conditions on individual sidewalks, or who actually walks the route.
+
+The script caches the public inputs under `data/advan_forecast/school_network/` and writes the network under `outputs/advan_forecast/school_network/`. The GraphML contains both node sets, including isolates, with candidate IDs and walking weights. The edge CSV lists each reachable school–candidate pair with distance in meters and estimated minutes. The node tables include access or snap diagnostics and reachability counts. A borough CSV summarizes school coverage and the metadata JSON records the walking assumptions and checksums of the input versions.
+
 ## Output fields
 
 - 2025_model_selection.csv and 2026_holdout_metrics.csv contain one row per method and date. Known hit rate divides confirmed hits by the full top 100. Hit rate observed divides by top 100 candidates with sufficient follow-up.
