@@ -83,6 +83,7 @@ Run the category summary after generating the observed candidates and saving the
 
 ```sh
 python src/advan_forecast/category_performance.py
+python src/advan_forecast/plot_category_performance.py
 ```
 
 The summary reports counts and shares for the 12 categories observed in this release. The year-to-date share uses the number of 2026 POIs with at least 32 valid weeks as the denominator and the number that meet the sustained behavior rule as the numerator. It also reports category medians of the POI-level dwell share and weekly visits-per-visitor medians among these evaluable locations.
@@ -90,6 +91,8 @@ The summary reports counts and shares for the 12 categories observed in this rel
 The 13-week comparison uses the forecast transition rule. For July 27 to October 25, 2026, calculate the observed hit rate among eligible POIs with at least 10 valid follow-up weeks. For October 26, 2026 to January 24, 2027, estimate the transition rate among eligible POIs by averaging their calibrated CatBoost scores. The calibration is a single logistic regression on the log-odds of the frozen model's raw scores, fit to evaluable POI forecasts from the four 2025 model-selection windows. The four 2026 holdouts provide an out-of-time check. The calibration is pooled across categories and leaves the original rank order intact.
 
 The percentage-point change subtracts the latest observed 13-week transition rate from the next 13-week forecast rate. The qualifying POIs can differ between windows. The expected count sums calibrated scores and assumes the full eligible group can be evaluated, so incomplete follow-up can lower the confirmed count. These estimates cover transitions among eligible POIs and provide no estimate of the net change in all existing third spaces or total visits. The table reports sample sizes because categories with few observations or hits can produce unstable estimates. The two categories in the input list with no observed records in this release (theater companies and musical groups and artists) are omitted.
+
+The two-panel figure uses the same category order in both panels. The left panel shows observed candidate shares and the right panel compares observed and forecast 13-week transition rates. Points and bars are descriptive estimates. The category CSV contains their denominators, and civic and social organizations have only one location in each comparison group. The figure exports to PDF, SVG, and 600 dpi PNG.
 
 ## Output fields
 
