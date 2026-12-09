@@ -14,10 +14,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "outputs" / "advan_forecast"
 RATE_COLUMNS = ["observed_candidate_rate", "recent_transition_rate", "forecast_transition_rate"]
-INK = "#1d353b"
-OBSERVED = "#21636a"
-FORECAST = "#bd632f"
-BAR_FILL = "#55999a"
+INK = "#30243c"
+OBSERVED = "#49326b"
+FORECAST = "#8050b2"
+BAR_FILL = "#a18bc3"
 
 
 def plot_rates(data):
@@ -33,7 +33,7 @@ def plot_rates(data):
         "svg.fonttype": "none",
         "text.color": INK,
         "axes.labelcolor": INK,
-        "axes.edgecolor": "#718182",
+        "axes.edgecolor": "#81768f",
         "axes.linewidth": .55,
         "axes.spines.top": False,
         "axes.spines.right": False,
@@ -57,8 +57,8 @@ def plot_rates(data):
         ax.tick_params(axis="x", length=2.5, width=.55, pad=3)
         ax.tick_params(axis="y", length=0, pad=5)
         ax.set_axisbelow(True)
-        ax.grid(axis="x", color="#dde7e5", linewidth=.45)
-        ax.grid(axis="y", color="#edf2f1", linewidth=.40)
+        ax.grid(axis="x", color="#e6dfee", linewidth=.45)
+        ax.grid(axis="y", color="#f1edf5", linewidth=.40)
 
     left.set_yticks(rows, labels=data.category)
     left.set_ylim(len(rows) - .45, -.55)
@@ -70,7 +70,7 @@ def plot_rates(data):
     left.scatter(observed[observed == 0], rows[observed == 0], marker="|", s=25,
                  color=OBSERVED, linewidths=1.0, clip_on=False, zorder=4)
     right.hlines(rows, np.minimum(recent, forecast), np.maximum(recent, forecast),
-                 color="#a8b8b7", linewidth=1, zorder=2)
+                 color="#baaccb", linewidth=1, zorder=2)
     actual_points = right.scatter(recent, rows, s=19, facecolor="white", edgecolor=OBSERVED,
                                   linewidth=.85, clip_on=False, zorder=4)
     forecast_points = right.scatter(forecast, rows, s=18, marker="D", color=FORECAST,
