@@ -1,6 +1,5 @@
 """Run the NYC 13-week visitation-pattern experiment using only Advan."""
 import argparse
-import html
 import json
 import warnings
 from pathlib import Path
@@ -11,7 +10,6 @@ import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
 from sklearn.metrics import average_precision_score
-import plotly.graph_objects as go
 
 H = 13
 K = 100
@@ -190,23 +188,6 @@ def metrics(df,method,phase):
     columns['average_precision']=average_precision_score(non_missing.target,non_missing[method])
     return columns
 
-def candidate_map(df,method,path):
-    fig=go.Figure()
-    for b in BOROUGHS.values():
-        group=df.loc[df.borough.eq(b)].head(100)
-        if group.empty:
-            continue
-        labels=[f'#{r.rank} {html.escape(str(r.name))}<br>{html.escape(str(r.address))}<br>{html.escape(str(r.category))}'
-                for r in group.itertuples()]
-        fig.add_trace(go.Scattermap(lat=group.lat,lon=group.lon,name=b,mode='markers',
-                                    marker={'size':11},text=labels,
-                                    hovertemplate='%{text}<extra></extra>'))
-    fig.update_layout(map={'style':'carto-positron','center':{'lat':40.705,'lon':-73.97},'zoom':9.3},
-                     height=660,margin={'l':0,'r':0,'t':5,'b':0},legend={'orientation':'h'})
-    intro=f'<h1>NYC third-space candidates</h1><p>Top 100 forecast from October 26, 2026 to January 24, 2027.</p><p>Ranking method: {html.escape(method)}. Scores describe future visitation patterns. Map tiles require internet access.</p>'
-    path.write_text('<!doctype html><html lang="en"><meta charset="utf-8"><title>NYC third-space candidates</title><body style="font:16px system-ui;max-width:1200px;margin:30px auto;padding:0 15px">'+intro+
-                    fig.to_html(full_html=False,include_plotlyjs=True)+'</body></html>',encoding='utf-8')
-
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--cache',type=Path,default=DEFAULT_CACHE)
@@ -286,7 +267,6 @@ def main():
             'forecast_start','forecast_end','ranking_score','current_score','recent_gain','valid_weeks',
             'recent_high_share','dwell_13w','freq_13w','eligible_with_21_240_dwell_bin']
     final[fields].to_csv(args.out/'latest_candidate_ranking.csv',index=False,encoding='utf-8-sig')
-    candidate_map(final.head(K),winner,args.out/'latest_candidate_map.html')
     print(f'Latest: {len(final):,} candidates, {int(final.head(K).eligible_with_21_240_dwell_bin.sum())} top 100 also eligible under alternative dwell bin',flush=True)
     print(test.groupby('method')[['known_hit_rate','average_precision']].mean().round(4).to_string(),flush=True)
 
