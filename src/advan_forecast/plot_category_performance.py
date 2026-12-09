@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "outputs" / "advan_forecast"
 RATE_COLUMNS = ["observed_candidate_rate", "recent_transition_rate", "forecast_transition_rate"]
 INK = "#30243c"
-OBSERVED = "#49326b"
-FORECAST = "#8050b2"
-BAR_FILL = "#a18bc3"
+OBSERVED = "#342044"
+FORECAST = "#502675"
+BAR_FILL = "#5d3b80"
 
 
 def plot_rates(data):
