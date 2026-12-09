@@ -170,13 +170,20 @@ def scale_bar(ax, extent, length_km, x_fraction, y_fraction):
             ha="center", va="bottom", fontsize=9, color=INK, clip_on=False)
 
 
-def grid_north(ax):
-    tip, notch = (.91, .975), (.91, .939)
-    for base, fill in [((.895, .920), "white"), ((.925, .920), INK)]:
-        ax.add_patch(Polygon([tip, base, notch], closed=True, transform=ax.transAxes,
-                             facecolor=fill, edgecolor=INK, linewidth=1.05, zorder=8))
-    ax.text(.91, .912, "GN", transform=ax.transAxes, ha="center", va="top",
-            fontsize=9, color=INK, fontweight="bold")
+def north_arrow(ax, extent):
+    xmin, xmax, ymin, ymax = extent
+    notch = np.array([xmin + .91 * (xmax - xmin), ymin + .934 * (ymax - ymin)])
+    lon, lat = PROJECT.transform(*notch, direction="INVERSE")
+    north = np.array(PROJECT.transform(lon, lat + .01)) - notch
+    north /= np.linalg.norm(north)
+    east = np.array([north[1], -north[0]])
+    tip = notch + 2250 * north
+    base = notch - 1100 * north
+    for offset, fill in [(-1160, "white"), (1160, "black")]:
+        ax.add_patch(Polygon([tip, base + offset * east, notch], closed=True,
+                             facecolor=fill, edgecolor="black", linewidth=1.15, zorder=8))
+    ax.annotate("N", xy=base, xytext=(0, -2.5), textcoords="offset points",
+                ha="center", va="top", fontsize=12, color="black", zorder=8)
 
 
 def label_location(ax, name, lonlat, text_position, fontsize=10):
@@ -199,8 +206,8 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
              fontsize=24, fontweight="bold", color=INK, va="top")
     main_ax = fig.add_axes([.033, .062, .688, .826])
     inset = fig.add_axes([.757, .467, .204, .416], anchor="N")
-    center_x, center_y = PROJECT.transform(-73.9765, 40.7715)
-    zoom = (center_x-2480, center_x+2480, center_y-3800, center_y+3800)
+    center_x, center_y = PROJECT.transform(-73.9937, 40.7367)
+    zoom = (center_x-2800, center_x+2800, center_y-4100, center_y+4100)
     filled, colors = [], []
     for geom, count, area, residents in zip(geoms, counts, area_km2, population):
         if area <= 0 and residents == 0:
@@ -219,7 +226,7 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
     draw_map(inset, paths, filled, colors, zoom, inset=True)
     for name, (position, lonlat) in BOROUGH_LABELS.items():
         label_location(main_ax, name, lonlat, position)
-    grid_north(main_ax)
+    north_arrow(main_ax, extent)
     scale_bar(main_ax, extent, 5, .82, .031)
     scale_bar(inset, zoom, 1, .015, -.079)
 
@@ -231,10 +238,10 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
     main_ax.annotate("b", xy=(x0, y1), xytext=(-5, 4), textcoords="offset points",
                      ha="right", va="bottom", fontweight="bold", color=ACCENT, zorder=9,
                      path_effects=[path_effects.withStroke(linewidth=2.7, foreground="white")])
-    label_location(inset, "Central Park", (-73.965, 40.783), (.71, .77), fontsize=9)
-    label_location(inset, "Midtown", (-73.985, 40.756), (.54, .19), fontsize=9)
+    label_location(inset, "Midtown", (-73.986, 40.756), (.27, .82), fontsize=9)
+    label_location(inset, "Lower Manhattan", (-74.007, 40.711), (.61, .14), fontsize=9)
     fig.text(.047, .887, "a", va="top", color=INK, fontweight="bold", fontsize=13)
-    fig.text(.756, .896, "b   Midtown and Central Park", color=INK, fontweight="bold", fontsize=11)
+    fig.text(.756, .896, "b   Midtown and Lower Manhattan", color=INK, fontweight="bold", fontsize=10)
     handles = color_handles([*RATE_LABELS, f"Excluded (<{MIN_CBG_POPULATION:,} residents)"],
                             [LAND, *PALETTE, EXCLUDED_FILL])
     legend = fig.legend(handles=handles, title="Candidates per 1,000\n2020 residents",
