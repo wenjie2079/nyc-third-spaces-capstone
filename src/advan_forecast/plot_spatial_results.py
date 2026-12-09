@@ -1,4 +1,4 @@
-"""Create the population-adjusted report map from locally generated Advan forecast results."""
+"""Map 2026 observed Advan candidates per 1,000 block group residents."""
 import argparse
 import json
 from pathlib import Path
@@ -140,7 +140,7 @@ def project(frame):
     frame = frame.copy()
     valid = frame.lon.between(-180,180) & frame.lat.between(-90,90)
     if not valid.all():
-        raise ValueError(f"{(~valid).sum()} forecast rows lack valid coordinates")
+        raise ValueError(f"{(~valid).sum()} candidate rows lack valid coordinates")
     frame["x"], frame["y"] = PROJECT.transform(frame.lon.to_numpy(), frame.lat.to_numpy())
     return frame
 
@@ -200,9 +200,11 @@ def color_handles(labels, palette):
             for label, color in zip(labels, palette)]
 
 
-def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year):
+def cbg_population_map(geoms, counts, area_km2, population, paths, extent, period):
     fig = plt.figure(figsize=(13, 10), facecolor="white")
-    fig.text(.044, .962, f"NYC third-space candidates | Late {year}",
+    start, end = period
+    date_range = f"{start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
+    fig.text(.044, .962, f"NYC third-space candidates | {date_range}",
              fontsize=24, fontweight="bold", color=INK, va="top")
     main_ax = fig.add_axes([.033, .062, .688, .826])
     inset = fig.add_axes([.757, .467, .204, .416], anchor="N")
@@ -255,6 +257,7 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results",type=Path,default=ROOT/"outputs/advan_forecast")
+    parser.add_argument("--year", type=int, default=2026)
     parser.add_argument("--boundaries",type=Path,default=ROOT/"data/advan_forecast/nyc_boroughs.geojson")
     parser.add_argument("--block-groups", type=Path, default=ROOT/"data/advan_forecast/tl_2020_36_bg.zip")
     parser.add_argument("--cbg-per-capita", action="store_true", help=argparse.SUPPRESS)
@@ -263,22 +266,26 @@ def main():
     args=parser.parse_args()
     boroughs=get_boundaries(args.boundaries)
     paths=polygon_patches(boroughs.values())
-    latest=project(pd.read_csv(args.results/"latest_candidate_ranking.csv",dtype={"id_store":str}))
-    years=pd.to_datetime(latest.forecast_start).dt.year.unique()
-    if len(years) != 1:
-        raise ValueError("Expected a single forecast year")
-    year=years[0]
+    year = args.year
+    observed = pd.read_csv(args.results / f"{year}_observed_candidates.csv",
+                           dtype={"id_store": str}, parse_dates=["observed_start", "observed_end"])
+    periods = observed[["observed_start", "observed_end"]].drop_duplicates()
+    if len(periods) != 1 or not periods.iloc[0].dt.year.eq(year).all():
+        raise ValueError(f"Expected one observed period within {year}")
+    period = tuple(periods.iloc[0])
+    candidates = project(observed.loc[observed.observed_candidate])
     xs,ys=np.vstack([p.vertices for p in paths]).T
     extent=(xs.min()-2000,xs.max()+2000,ys.min()-2600,ys.max()+2600)
-    inside=latest.x.between(*extent[:2]) & latest.y.between(*extent[2:])
+    inside=candidates.x.between(*extent[:2]) & candidates.y.between(*extent[2:])
     if not inside.all():
         raise ValueError(f"{(~inside).sum()} POIs lie outside the map extent. Review their coordinates.")
-    geoms, counts, area_km2, geoids = cbg_distribution(args.block_groups, latest, boroughs)
-    metadata = {"Title": f"NYC third-space candidate distribution, {year}",
-                "Subject": "Advan Weekly Patterns+; NYC DCP shoreline-clipped borough boundaries; "
+    geoms, counts, area_km2, geoids = cbg_distribution(args.block_groups, candidates, boroughs)
+    metadata = {"Title": f"NYC observed third-space candidates, {year}",
+                "Subject": f"Advan Weekly Patterns+ observed from {period[0]:%Y-%m-%d} "
+                           f"to {period[1]:%Y-%m-%d}; NYC DCP shoreline-clipped borough boundaries; "
                            "2020 US Census TIGER/Line block groups; NAD83 / UTM 18N (EPSG:26918)"}
     population = read_population(args.population, geoids)
-    fig = cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
+    fig = cbg_population_map(geoms, counts, area_km2, population, paths, extent, period)
     metadata["Subject"] += ("; 2020 US Census PL 94-171 population (POP100)"
                             f"; minimum block group population: {MIN_CBG_POPULATION:,}")
     stem = args.results/f"{year}_cbg_candidates_per_1000_residents"

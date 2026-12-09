@@ -31,14 +31,19 @@ Use `--cache` on both scripts to share a different cache path. Use `--out` to wr
 
 Only the source Parquet files dated January 4, 2021 to October 19, 2026 are read. The October 19 file contains the week ending October 25. Preparation subsets the five boroughs by POI CBG prefix and the same candidate-category list used in the 2020 pilot. Rows lacking a usable NYC CBG are excluded. It checks the one-file-per-week pattern, weekly coverage, and POI-week uniqueness. It leaves the source unchanged.
 
-## Make the report map
+## 2026 observed candidates and report map
 
 ```sh
 python -m pip install matplotlib pyproj "shapely>=2" "pyshp>=2.3"
+python src/advan_forecast/observed_candidates.py
 python src/advan_forecast/plot_spatial_results.py
 ```
 
-The script reads `latest_candidate_ranking.csv` and writes one map as a single-page PDF and a 300 dpi PNG. The citywide map and the inset from Midtown through Lower Manhattan share a legend and have their own scale bars. Each POI is assigned to its containing 2020 Census block group. For block groups with at least 1,000 residents, the rate divides the number of ranked candidates by the 2020 resident population and multiplies by 1,000. Light gray identifies excluded block groups. The rate reflects the provider's coverage and the model's eligibility rules.
+The 2026 calculation uses the 42 complete weeks from January 5 to October 25 in the archived Advan release. January 1 to 4 belong to a cross-year week and are excluded because weekly dwell and unique visitor counts cannot be split by day. The analysis covers 38,336 distinct POIs in the candidate categories. Of these, 27,226 have sufficient observations and 3,280 meet the sustained behavior rule.
+
+For each POI, use the category and coordinates from its last observed week. Score only weeks in that category with both a valid 21–60 minute dwell share and a valid visits-per-visitor ratio. Calculate midrank percentiles over the observed 2026 POI-weeks within each category. The average of the two percentiles must reach 75 and each must reach 50 for a high week. A candidate needs valid observations in at least three quarters of the available weeks (32 of 42 in this release), with at least two thirds of its valid weeks classified as high. This is a descriptive proxy based on aggregate visits and dwell behavior.
+
+The map reads `2026_observed_candidates.csv` and writes one map as a single-page PDF and a 300 dpi PNG. The citywide map and the inset from Midtown through Lower Manhattan share a legend and have their own scale bars. Each POI is assigned to its containing 2020 Census block group. For block groups with at least 1,000 residents, the rate divides the number of observed candidates by the 2020 resident population and multiplies by 1,000. Light gray identifies excluded block groups, which contain 859 of the 3,280 candidates in this release.
 
 Population comes from `POP100` in the [New York 2020 Census PL 94-171 geographic header](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/New_York/). The map uses [2020 Census TIGER/Line block groups](https://www.census.gov/cgi-bin/geo/shapefiles/index.php?layergroup=Block+Groups&year=2020) clipped for display to the [NYC DCP borough shorelines](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data), in NAD83 / UTM zone 18N (EPSG:26918). The first run caches these public inputs. Pass `--population`, `--block-groups`, or `--boundaries` to use local copies.
 
@@ -54,7 +59,7 @@ The 2021 data supply the initial 52-week history. Development origins start Janu
 
 The comparison includes recent behavior score, recent behavior growth and recent traffic volume. All methods use the same eligible places. Candidates are sorted before any application of future coverage criteria. Model selection uses mean known hits in the top 100 across the four 2025 origins, with mean average precision among outcomes that can be observed as the tie-break. The selection is written before 2026 evaluation. The 2026 table includes other models for comparison, and does not change the 2025 selection. Models trained on the development set are held fixed through 2025 and 2026. A prediction's reference percentiles and features use the data available before that prediction. Nearby origins overlap and cannot be treated as independent replications.
 
-The latest map uses data through October 25, 2026 for a forecast covering October 26, 2026 to January 24, 2027. This window has no complete observed outcome in the archive. The alternative dwell flag shows whether a POI remains eligible if the dwell feature is expanded to 21–240 minutes. It does not indicate that the alternate model gives the same rank.
+The forecast ranking uses data through October 25, 2026 for a forecast covering October 26, 2026 to January 24, 2027. This window has no complete observed outcome in the archive. The alternative dwell flag shows whether a POI remains eligible if the dwell feature is expanded to 21–240 minutes.
 
 ## Output fields
 
@@ -62,6 +67,7 @@ The latest map uses data through October 25, 2026 for a forecast covering Octobe
 - 2026_holdout_top100.csv lists the selected model's top 100 at each test origin with observed outcome and week counts.
 - 2026_holdout_subgroups.csv summarizes those rows by borough and Advan category.
 - latest_candidate_ranking.csv lists all eligible locations for the latest forecast. ranking_score is on the selected method's original scale and should be interpreted as a ranking signal.
+- 2026_observed_candidates.csv lists the observed-period POIs with coverage, high-week counts, their median weekly indicators, and the `observed_candidate` flag.
 - frozen_protocol.json records the model selected using 2025 and the outcome definition.
 - selected_catboost.cbm contains the frozen model.
 
