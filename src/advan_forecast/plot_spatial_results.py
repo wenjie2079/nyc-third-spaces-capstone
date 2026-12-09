@@ -27,7 +27,7 @@ POPULATION_URL = ("https://www2.census.gov/programs-surveys/decennial/2020/data/
                   "01-Redistricting_File--PL_94-171/New_York/ny2020.pl.zip")
 CRS = "EPSG:26918"
 PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
-INK, ACCENT, LAND = "#172c3c", "#215978", "#f2f8ff"
+INK, ACCENT, LAND = "#172c3c", "#215978", "#f6faff"
 COUNTIES = {"005": "Bronx", "047": "Brooklyn", "061": "Manhattan",
             "081": "Queens", "085": "Staten Island"}
 BOROUGH_LABELS = {
@@ -37,9 +37,11 @@ BOROUGH_LABELS = {
     "Brooklyn": ((.38, .39), (-73.998, 40.655)),
     "Staten Island": ((.135, .41), (-74.161, 40.617)),
 }
-PALETTE = ["#d6e9f8", "#afcfe9", "#76acd5", "#397fb4", "#1e5a91", "#0e365d"]
-RATE_BINS = [0, 1, 2, 5, 10, 20, np.inf]
-RATE_LABELS = ["0", ">0 to <1", "1 to <2", "2 to <5", "5 to <10", "10 to <20", "20 or more"]
+PALETTE = ["#c6dff4", "#9bc4e7", "#659fce", "#387eb5", "#205b91", "#0e365d"]
+# Give positive rates below 1, which contain most mapped candidates' block groups, three classes.
+RATE_BINS = [0, 0.6, 0.8, 1, 1.5, 2.5, np.inf]
+RATE_LABELS = ["0", ">0 to <0.6", "0.6 to <0.8", "0.8 to <1", "1 to <1.5",
+               "1.5 to <2.5", "2.5 or more"]
 MIN_CBG_POPULATION = 1_000
 EXCLUDED_FILL = "#e3e4e5"
 
@@ -295,6 +297,9 @@ def main():
     included = population >= MIN_CBG_POPULATION
     print(f"Included {included.sum():,} block groups with {counts[included].sum():,} candidates. "
           f"Excluded {(~included).sum():,} block groups with {counts[~included].sum():,} candidates.")
+    positive = included & (counts > 0)
+    class_counts, _ = np.histogram(counts[positive] * 1000 / population[positive], bins=RATE_BINS)
+    print(dict(zip(RATE_LABELS, [int((included & (counts == 0)).sum()), *class_counts.tolist()])))
 
 
 if __name__=="__main__":

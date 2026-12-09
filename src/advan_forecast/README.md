@@ -47,6 +47,8 @@ The map reads `2026_observed_candidates.csv` and writes one map as a single-page
 
 Population comes from `POP100` in the [New York 2020 Census PL 94-171 geographic header](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/New_York/). The map uses [2020 Census TIGER/Line block groups](https://www.census.gov/cgi-bin/geo/shapefiles/index.php?layergroup=Block+Groups&year=2020) clipped for display to the [NYC DCP borough shorelines](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data), in NAD83 / UTM zone 18N (EPSG:26918). The first run caches these public inputs. Pass `--population`, `--block-groups`, or `--boundaries` to use local copies.
 
+Of the 1,344 included block groups with a positive rate, 846 have fewer than one candidate per 1,000 residents. The map divides these low positive rates at 0.6 and 0.8, then uses breaks at 1, 1.5, and 2.5 for the rest of the distribution. Zero is a separate class.
+
 ## Outcome
 
 For each forecast start, the preceding 52 weeks define the empirical percentiles of two features within each venue category. Dwell share is the 21–60 minute count divided by the sum of the five supplied dwell buckets. Visits divided by weekly visitors is the mean visit-days proxy. The mean percentile must be at least 75 and each percentile at least 50 for a high week. The percentiles are frozen separately at each forecast origin.
