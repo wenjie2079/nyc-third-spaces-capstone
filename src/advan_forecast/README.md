@@ -49,7 +49,7 @@ To generate a single choropleth as a PDF and a 300 dpi PNG:
 python src/advan_forecast/plot_spatial_results.py --cbg-per-capita
 ```
 
-The rate divides the number of ranked candidate POIs in each block group by its 2020 resident population and multiplies by 1,000. Population comes from `POP100` in the [New York 2020 Census PL 94-171 geographic header](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/New_York/) and is joined by 12-digit block group GEOID. Block groups with land and zero residents are hatched because their rate is undefined. The rate describes candidate locations relative to the local residential population. Use `--population` to provide a local copy of the public ZIP.
+For block groups with at least 1,000 residents, the rate divides the number of ranked candidate POIs by the 2020 resident population and multiplies by 1,000. Population comes from `POP100` in the [New York 2020 Census PL 94-171 geographic header](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/New_York/) and is joined by 12-digit block group GEOID. Block groups below the population threshold are excluded from the rate calculation. Their land areas are shown with a gray hatch. Use `--population` to provide a local copy of the public ZIP.
 
 Only the source Parquet files dated January 4, 2021 to October 19, 2026 are read. The October 19 file contains the week ending October 25. Preparation subsets the five boroughs by POI CBG prefix and the same candidate-category list used in the 2020 pilot. Rows lacking a usable NYC CBG are excluded. It checks the one-file-per-week pattern, weekly coverage, and POI-week uniqueness. It leaves the source unchanged.
 

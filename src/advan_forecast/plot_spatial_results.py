@@ -44,7 +44,8 @@ DENSITY_LABELS = ["0", ">0-<20", "20-<50", "50-<100", "100-<250", "250-<500", "5
 PALETTE = ["#e1edf4", "#bbd8e9", "#82b9d6", "#438cba", "#246397", "#103f67"]
 RATE_BINS = [0, 1, 2, 5, 10, 20, np.inf]
 RATE_LABELS = ["0", ">0 to <1", "1 to <2", "2 to <5", "5 to <10", "10 to <20", "20 or more"]
-NO_RESIDENTS = "#dcdcd7"
+MIN_CBG_POPULATION = 1_000
+EXCLUDED_FILL = "#e5e5e1"
 
 
 def get_boundaries(path):
@@ -272,15 +273,15 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
     ax = fig.add_axes([.055, .07, .7, .8])
     draw_base(ax, paths, extent)
     map_tools(ax, extent)
-    filled, colors, no_residents = [], [], []
+    filled, colors, excluded = [], [], []
     for geom, count, area, residents in zip(geoms, counts, area_km2, population):
         if area <= 0 and residents == 0:
             continue
         patches = [PathPatch(path) for path in polygon_patches([geom])]
         if not patches and residents:
             raise ValueError("A block group with residents disappeared after shoreline clipping")
-        if residents == 0:
-            no_residents.extend(patches)
+        if residents < MIN_CBG_POPULATION:
+            excluded.extend(patches)
             continue
         rate = count * 1000 / residents
         color_index = np.searchsorted(RATE_BINS, rate, side="right") - 1
@@ -288,11 +289,11 @@ def cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
         colors.extend([PALETTE[color_index] if count else LAND] * len(patches))
     ax.add_collection(PatchCollection(filled, facecolor=colors, edgecolor="#a0afb7",
                                       linewidth=.24, zorder=2))
-    ax.add_collection(PatchCollection(no_residents, facecolor=NO_RESIDENTS,
+    ax.add_collection(PatchCollection(excluded, facecolor=EXCLUDED_FILL,
                                       edgecolor="#82898f", hatch="///", linewidth=.24, zorder=3))
     handles = color_handles(RATE_LABELS, [LAND, *PALETTE])
-    handles.append(Patch(facecolor=NO_RESIDENTS, edgecolor="#82898f", hatch="///",
-                         linewidth=.4, label="No residents"))
+    handles.append(Patch(facecolor=EXCLUDED_FILL, edgecolor="#82898f", hatch="///",
+                         linewidth=.4, label=f"Excluded: <{MIN_CBG_POPULATION:,}\nresidents"))
     legend = fig.legend(handles=handles, title="Candidates per 1,000\n2020 residents",
                         loc="center left", bbox_to_anchor=(.748, .51), frameon=False,
                         title_fontsize=10, fontsize=9, labelcolor=INK, labelspacing=.7)
@@ -329,13 +330,15 @@ def main():
     if args.cbg_per_capita:
         population = read_population(args.population, geoids)
         fig = cbg_population_map(geoms, counts, area_km2, population, paths, extent, year)
-        metadata["Subject"] += "; 2020 US Census PL 94-171 population (POP100)"
+        metadata["Subject"] += ("; 2020 US Census PL 94-171 population (POP100)"
+                                f"; minimum block group population: {MIN_CBG_POPULATION:,}")
         stem = args.results/f"{year}_cbg_candidates_per_1000_residents"
         fig.savefig(stem.with_suffix(".pdf"), metadata=metadata, facecolor="white")
         fig.savefig(stem.with_suffix(".png"), dpi=300, facecolor="white")
         plt.close(fig)
-        print(f"Mapped {len(latest):,} candidates. In block groups with zero residents: "
-              f"{counts[population == 0].sum():,} candidates.")
+        included = population >= MIN_CBG_POPULATION
+        print(f"Included {included.sum():,} block groups with {counts[included].sum():,} candidates. "
+              f"Excluded {(~included).sum():,} block groups with {counts[~included].sum():,} candidates.")
         return
     if len(latest) < 100:
         raise ValueError("Expected at least 100 ranked candidates for the citywide overview")
