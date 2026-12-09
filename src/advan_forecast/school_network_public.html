@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC school walking network</title>
+<style>
+  :root{--ink:#21172d;--muted:#665b70;--edge:#ddd4e8;--accent:#4c256f}
+  *{box-sizing:border-box}
+  body{margin:0;background:#faf8fc;color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+  main{max-width:1240px;margin:auto;padding:clamp(18px,4vw,54px)}
+  h1{font-size:clamp(27px,3.7vw,46px);line-height:1.12;margin:0 0 19px}
+  h2{font-size:21px;margin:0 0 14px}
+  p{margin:0}
+  label{display:flex;gap:10px;align-items:center;font-weight:600;margin:0 0 12px}
+  select{font:inherit;padding:7px 12px;border:1px solid #b6a6c6;border-radius:7px;color:inherit;background:white}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(238px,300px);gap:14px}
+  .panel{border:1px solid var(--edge);border-radius:13px;overflow:hidden}
+  .map{position:relative;background:#f2edf6}
+  svg{display:block;width:100%;height:clamp(370px,65vh,690px)}
+  .borough{cursor:pointer;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke}
+  .borough:focus,.borough:hover,.borough[aria-pressed=true]{stroke:#29133d;stroke-width:2;outline:none}
+  .legend{position:absolute;left:13px;bottom:13px;padding:8px 11px;border-radius:8px;background:white;border:1px solid var(--edge);font-size:12px}
+  .legend span{display:inline-flex;align-items:center;gap:4px;margin-right:8px}
+  .legend i{display:inline-block;width:12px;height:8px;border-radius:2px}
+  aside{padding:18px;background:white}
+  .metrics{display:grid;gap:8px}
+  .metric{background:#f4eef8;border-radius:8px;padding:9px 11px}
+  .metric strong{display:block;color:var(--accent);font-size:23px;line-height:1.2}
+  .note{color:var(--muted);margin-top:12px;font-size:12px}
+  a{color:var(--accent)}
+  @media(max-width:700px){.layout{grid-template-columns:1fr}svg{height:470px}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main>
+  <h1>NYC school walking network</h1>
+  <label for="area">Borough <select id="area"><option value="">All boroughs</option></select></label>
+  <div class="layout">
+    <div class="panel map">
+      <svg id="map" aria-label="Five boroughs shaded by the share of school records with at least one reachable candidate"></svg>
+      <div class="legend"><strong>Schools with a candidate within 15 minutes</strong><div id="key"></div></div>
+    </div>
+    <aside class="panel" aria-live="polite">
+      <h2 id="selection">All boroughs</h2>
+      <div class="metrics" id="metrics"></div>
+    </aside>
+  </div>
+  <p class="note">School records are from August 2024. Candidate locations were observed from January to October 2026. Travel times use a walking speed of 4.8 km/h.</p>
+  <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+</main>
+<script>
+(() => {
+  const data = /* NETWORK_DATA */;
+  const map = document.getElementById("map");
+  const area = document.getElementById("area");
+  const metrics = document.getElementById("metrics");
+  const selection = document.getElementById("selection");
+  const colors = ["#e4d6ef","#c3a9da","#9a71b9","#704493","#4c256f"];
+  const levels = [85,90,95,99];
+  const entries = new Map(data.summary.map(row => [row.borough,row]));
+  const percent = row => 100 * row.schools_with_reachable_candidate / row.schools;
+  const nodes = new Map();
+  const points = Object.values(data.coast).flat(3);
+  const xs = points.map(p => p[0]), ys = points.map(p => -p[1]);
+  const xmin = Math.min(...xs), ymin = Math.min(...ys);
+  map.setAttribute("viewBox",[xmin-1500,ymin-1500,Math.max(...xs)-xmin+3000,Math.max(...ys)-ymin+3000].join(" "));
+  for (const [name,parts] of Object.entries(data.coast)) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+    const rate = percent(entries.get(name));
+    const rings = parts.flat().map(ring => ring.map(([x,y],i) => (i ? "L" : "M") + x + "," + -y).join(" ")+"Z");
+    path.setAttribute("d",rings.join(" "));
+    path.setAttribute("fill",colors[levels.filter(bound => rate >= bound).length]);
+    path.setAttribute("fill-rule","evenodd");
+    path.setAttribute("class","borough");
+    path.setAttribute("tabindex","0");
+    path.setAttribute("role","button");
+    path.setAttribute("aria-label",name + ", " + rate.toFixed(1) + "% coverage");
+    path.onclick = () => {area.value = area.value === name ? "" : name; show();};
+    path.onkeydown = event => {
+      if (event.key === "Enter" || event.key === " ") {event.preventDefault();path.onclick();}
+    };
+    map.append(path);
+    nodes.set(name,path);
+  }
+  for (const name of [...entries.keys()].sort()) {
+    const option = document.createElement("option");
+    option.value = option.textContent = name;
+    area.append(option);
+  }
+  ["<85%","85–<90%","90–<95%","95–<99%","99%+"].forEach((label,i) => {
+    const cell = document.createElement("span"), swatch = document.createElement("i");
+    swatch.style.backgroundColor = colors[i];
+    cell.append(swatch,label);
+    document.getElementById("key").append(cell);
+  });
+  const total = data.summary.reduce((sum,row) => ({
+    schools:sum.schools+row.schools,
+    schools_with_reachable_candidate:sum.schools_with_reachable_candidate+row.schools_with_reachable_candidate
+  }), {schools:0,schools_with_reachable_candidate:0});
+  function show() {
+    const row = area.value ? entries.get(area.value) : total;
+    selection.textContent = area.value || "All boroughs";
+    for (const [name,path] of nodes) path.setAttribute("aria-pressed",String(name === area.value));
+    const values = [
+      ["School records",row.schools.toLocaleString()],
+      ["Schools with a reachable candidate",row.schools_with_reachable_candidate.toLocaleString()],
+      ["Coverage",percent(row).toFixed(1) + "%"]
+    ];
+    if (area.value) values.push(["Median reachable candidates",String(row.median_reachable_candidates)]);
+    metrics.replaceChildren(...values.map(([label,value]) => {
+      const card = document.createElement("div"), emphasis = document.createElement("strong");
+      card.className = "metric";
+      emphasis.textContent = value;
+      card.append(emphasis,label);
+      return card;
+    }));
+  }
+  area.onchange = show;
+  show();
+})();
+</script>
+</html>
