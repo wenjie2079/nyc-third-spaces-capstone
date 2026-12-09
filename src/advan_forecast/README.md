@@ -32,11 +32,16 @@ Use `--cache` on both scripts to share a different cache path. Use `--out` to wr
 ## Make the report maps
 
 ```sh
-python -m pip install matplotlib pyproj "shapely>=2"
+python -m pip install matplotlib pyproj "shapely>=2" "pyshp>=2.3"
 python src/advan_forecast/plot_spatial_results.py
 ```
 
-The first run fetches the [NYC Department of City Planning's shoreline-clipped borough boundaries](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data) to the local data directory. Pass `--boundaries` to reuse a particular GeoJSON release. The PDF and two 300 dpi PNGs are written to the local results directory. Both report pages use NAD83 / UTM zone 18N and the same geographic extent. The 1 km grid counts eligible POIs in each projected cell. Counts depend on both the model's eligibility rule and the provider's coverage. For each holdout window, the map uses the location in the last observed weekly file before that window begins, with vendor coordinates retained when a point falls just beyond the shoreline geometry.
+The map uses `latest_candidate_ranking.csv`. This run used observations through October 25, 2026 for a forecast window of October 26, 2026 to January 24, 2027. The PDF and two 300 dpi PNGs are written to the local results directory. Both pages use NAD83 / UTM zone 18N (EPSG:26918), grid north, and the same geographic extent.
+
+- The citywide page shows the count of eligible POIs per 1 × 1 km cell and the individual locations of the top 100 candidates.
+- The block-group page assigns each POI to its containing 2020 Census block group using the vendor coordinates. Circle area is proportional to the candidate count. Density divides that count by the Census Bureau's land area (`ALAND`), in square kilometers. Block groups with zero land area are omitted from both panels on this page. Their candidates appear in the citywide distribution.
+
+Counts and densities reflect the provider's coverage and the model's eligibility rules. The first run caches the [NYC DCP shoreline-clipped borough boundaries](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data) and the [2020 Census TIGER/Line block group shapefile](https://www.census.gov/cgi-bin/geo/shapefiles/index.php?layergroup=Block+Groups&year=2020) for New York. The block group polygons are clipped to the borough shorelines for display. Use `--boundaries` or `--block-groups` to supply local copies.
 
 Only the source Parquet files dated January 4, 2021 to October 19, 2026 are read. The October 19 file contains the week ending October 25. Preparation subsets the five boroughs by POI CBG prefix and the same candidate-category list used in the 2020 pilot. Rows lacking a usable NYC CBG are excluded. It checks the one-file-per-week pattern, weekly coverage, and POI-week uniqueness. It leaves the source unchanged.
 
