@@ -48,7 +48,7 @@ def plot_rates(data):
 
     for ax, title, limit, interval in [
         (left, "2026 observed candidates", max(20, 5 * np.ceil(observed.max() / 5)), 5),
-        (right, "13-week transition", max(8, 2 * np.ceil(max(recent.max(), forecast.max()) / 2)), 2),
+        (right, "13-week transition", max(5, np.ceil(max(recent.max(), forecast.max()))), 1),
     ]:
         ax.set_title(title, loc="left", fontsize=8.5, fontweight="bold", pad=9)
         ax.set_xlim(0, limit)
@@ -89,6 +89,7 @@ def main():
                         help="Output filename without an extension")
     args = parser.parse_args()
     data = pd.read_csv(args.input)
+    data = data.loc[data.category.ne("Civic and social organizations")]
     rates = data[RATE_COLUMNS].to_numpy()
     if data.empty or data.category.duplicated().any() or not ((rates >= 0) & (rates <= 1)).all():
         raise ValueError("Expected a single row of valid proportions for each POI category")

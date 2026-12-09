@@ -92,7 +92,7 @@ The 13-week comparison uses the forecast transition rule. For July 27 to October
 
 The percentage-point change subtracts the latest observed 13-week transition rate from the next 13-week forecast rate. The qualifying POIs can differ between windows. The expected count sums calibrated scores and assumes the full eligible group can be evaluated, so incomplete follow-up can lower the confirmed count. These estimates cover transitions among eligible POIs and provide no estimate of the net change in all existing third spaces or total visits. The table reports sample sizes because categories with few observations or hits can produce unstable estimates. The two categories in the input list with no observed records in this release (theater companies and musical groups and artists) are omitted.
 
-The two-panel figure uses the same category order in both panels. The left panel shows observed candidate shares and the right panel compares observed and forecast 13-week transition rates. Points and bars are descriptive estimates. The category CSV contains their denominators, and civic and social organizations have only one location in each comparison group. The figure exports to PDF, SVG, and 600 dpi PNG.
+The two-panel figure uses the same category order in both panels. The left panel shows observed candidate shares and the right panel compares observed and forecast 13-week transition rates. Points and bars are descriptive estimates. Both panels omit civic and social organizations because each comparison group contains only one location. The category CSV retains that category and the denominators for all estimates. The figure exports to PDF, SVG, and 600 dpi PNG.
 
 ## Output fields
 
