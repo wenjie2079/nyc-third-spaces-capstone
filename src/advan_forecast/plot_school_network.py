@@ -65,9 +65,11 @@ def write_map(output, data, hosted_network=None):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", chr(92) + "u003c")
     template = Path(__file__).with_name("school_network_map.html").read_text(encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
-    html = template.replace("/* NETWORK_DATA */", payload).replace(
-        "/* HOSTED_NETWORK */ null", json.dumps(hosted_network)
-    )
+    names = Path(__file__).with_name("school_name_completions.json").read_text(encoding="utf-8")
+    completions = json.dumps(json.loads(names), ensure_ascii=False).replace("<", chr(92) + "u003c")
+    html = (template.replace("/* SCHOOL_NAMES */", completions)
+            .replace("/* HOSTED_NETWORK */ null", json.dumps(hosted_network))
+            .replace("/* NETWORK_DATA */", payload))
     output.write_text(html, encoding="utf-8")
     print(output)
 

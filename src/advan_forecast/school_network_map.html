@@ -15,7 +15,7 @@
   h2{font-size:17px;margin:0 0 12px}
   p{margin:0}
   .note{color:var(--muted)}
-  .controls{display:grid;align-items:end;grid-template-columns:minmax(145px,.7fr) minmax(215px,1fr) minmax(220px,2fr) auto;gap:12px;margin:14px 0}
+  .controls{display:grid;align-items:end;grid-template-columns:minmax(145px,.7fr) minmax(215px,1fr) minmax(220px,2fr);gap:12px;margin:14px 0}
   .file-picker{margin:12px 0}
   .file-picker input{max-width:100%}
   label{display:grid;gap:4px;font-weight:600}
@@ -25,6 +25,21 @@
   input,select,button{font:inherit;color:inherit;background:white;border:1px solid #cfc5dc;border-radius:7px;padding:8px}
   button{cursor:pointer}
   button:hover{background:#f2ebf8}
+  .lookup{position:relative;min-width:0}
+  .lookup label{margin-bottom:4px}
+  .entry{position:relative}
+  #search{padding-right:65px;text-overflow:ellipsis}
+  #search::-webkit-search-cancel-button{display:none}
+  .entry::after{content:"";position:absolute;right:15px;top:calc(50% - 5px);width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+  #clear{position:absolute;right:31px;top:50%;transform:translateY(-50%);padding:0;width:28px;height:28px;line-height:1;border:0;color:var(--purple);font-size:20px}
+  #schools{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:5;background:white;border:1px solid #cfc5dc;border-radius:8px;box-shadow:0 7px 22px #251e3324;max-height:min(360px,45vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #schools [role=option]{display:flex;justify-content:space-between;align-items:center;gap:6px 16px;cursor:pointer;padding:10px 12px;border-bottom:1px solid #efedf3}
+  #schools [role=option]:last-child{border-bottom:0}
+  #schools [role=option][aria-selected=true]{font-weight:650;color:var(--purple)}
+  #schools [role=option]:hover,#schools .active{background:#f1ecf8}
+  #schools .active{box-shadow:inset 3px 0 var(--purple)}
+  #schools small{white-space:nowrap;font-size:12px;color:var(--muted)}
+  #schools p{padding:12px;color:var(--muted)}
   .frame{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,26%,355px);gap:14px}
   .panel{border:1px solid var(--border);border-radius:11px;background:white;overflow:hidden}
   .map{position:relative;height:var(--map-height);display:grid;grid-template-rows:minmax(0,1fr) auto}
@@ -64,9 +79,8 @@
   .school:hover{stroke:#322147;stroke-width:1.5px;cursor:pointer}
   a{color:var(--purple)}
   .access{margin:14px 0 10px;scroll-margin-top:12px}
-  .access-head{padding:14px 18px 12px;display:flex;justify-content:space-between;gap:6px 24px;align-items:baseline;flex-wrap:wrap}
+  .access-head{padding:14px 18px 12px}
   .access-head h2{margin:0;font-size:19px}
-  #context{color:var(--muted);font-size:13px}
   .bench{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fcfbfe;border-top:1px solid var(--border)}
   .measure{padding:13px 18px 14px;display:flex;flex-direction:column}
   .measure+.measure{border-left:1px solid var(--border)}
@@ -97,7 +111,7 @@
     .measure{padding-top:9px;padding-bottom:9px}.measure small{min-height:0}
     .access-head{padding:10px 14px}.key{padding:7px 10px}
   }
-  @media(max-width:930px){.controls,.directory-tools{grid-template-columns:1fr 1fr}.measure{padding:10px}.compare{display:block}.compare b{display:block}}
+  @media(max-width:930px){.controls,.directory-tools{grid-template-columns:1fr 1fr}.lookup{grid-column:1/-1;grid-row:1}.measure{padding:10px}.compare{display:block}.compare b{display:block}}
   @media(max-width:760px){
     main{padding:16px 12px}
     .frame{grid-template-columns:1fr;gap:10px}
@@ -107,8 +121,7 @@
     .controls{grid-template-columns:1fr 1.35fr;gap:8px}
     .controls input,.controls select,.controls button{padding:8px 5px;font-size:13px;height:39px}
     .controls label{font-size:13px}
-    .lookup{grid-column:1/-1;grid-row:1}
-    #clear{grid-column:1/-1}
+    #schools [role=option]{display:grid;gap:2px}
     .key{font-size:11px;padding:7px 9px}
     .key span{margin-right:6px}
     .access-head{padding:13px}
@@ -132,8 +145,15 @@
   <div class="controls">
     <label>Borough<select id="borough"><option value="">All boroughs</option></select></label>
     <label>POI category<select id="category"><option value="">All categories</option></select></label>
-    <label class="lookup">School name or ID<input id="search" type="search" list="schools" autocomplete="off" placeholder="Select a school or enter a DBN"><datalist id="schools"></datalist></label>
-    <button id="clear">Clear selection</button>
+    <div class="lookup">
+      <label for="search">School name or ID</label>
+      <div class="entry">
+        <input id="search" type="search" autocomplete="off" role="combobox" spellcheck="false"
+          aria-autocomplete="list" aria-expanded="false" aria-controls="schools" placeholder="Select a school or enter a DBN">
+        <button id="clear" aria-label="Clear school selection" title="Clear school selection" hidden>×</button>
+      </div>
+      <div id="schools" role="listbox" aria-label="Schools" hidden></div>
+    </div>
   </div>
   <div class="frame">
     <div class="panel map">
@@ -154,7 +174,7 @@
     </aside>
   </div>
   <section id="access" class="panel access" aria-labelledby="scope" hidden>
-    <div class="access-head"><h2 id="scope" aria-live="polite"></h2><p id="context"></p></div>
+    <div class="access-head"><h2 id="scope" aria-live="polite"></h2></div>
     <div class="bench" id="metrics"></div>
     <div class="walk" id="walk" hidden></div>
     <p id="caveat" hidden></p>
@@ -193,7 +213,10 @@
   const ns = "http://www.w3.org/2000/svg";
   const colors = ["#fff", "#c5b2db", "#9978bf", "#734ca1", "#49276f"];
   const breaks = [0, 5, 20, 40];
-  const schoolLabels = new Map(), sites = new Map();
+  const schoolLabels = new Map(), sites = new Map(), names = new Map();
+  const completions = /* SCHOOL_NAMES */;
+  const choices = get("schools");
+  const searchPrompt = search.placeholder;
   const measures = [
     ["degree","Reachable places","Within 15 minutes",0],
     ["gravity","Distance-weighted access","10-minute half-life",2],
@@ -238,7 +261,39 @@
     node.textContent = value;
     parent.append(node);
   }
-  const labelFor = school => school[1] + " (" + school[0] + ")";
+  // The point layer has a 50-character name field. Expand only matching stems.
+  const types = {
+    ps:"Public School",is:"Intermediate School",ms:"Middle School",jhs:"Junior High School",
+    hs:"High School",psis:"Public / Intermediate School",psms:"Public / Middle School"
+  };
+  const numbered = /^(P\.?\s*S\.?(?:\s*\/\s*[MI]\.?\s*S\.?)?|[IMH]\.?\s*S\.?|J\.?\s*H\.?\s*S\.?|Public School|Middle School|High School|P(?=\d{3}[KMQXR]))\s*((?:\d{2})?[KMQXR]\d{1,3}|\d{1,3}[KMQXR]?)(?=$|[\s\-–—@:,])\s*[-–—:,@]?\s*(.*)$/i;
+  const tidy = text => text.replace(/\s+/g," ").trim();
+  function schoolName([id,source]) {
+    const longer = completions[id];
+    const original = tidy(source);
+    const full = longer && norm(longer).startsWith(norm(original)) ? tidy(longer) : original;
+    const parts = full.match(numbered);
+    const aliases = [id,original,full];
+    let name = full;
+    if (parts) {
+      const [,type,number,suffix] = parts;
+      const key = ({publicschool:"ps",middleschool:"ms",highschool:"hs",p:"ps"})[norm(type)] || norm(type);
+      const num = Number(number.match(/\d+$/)?.[0] ?? number.match(/\d+/)[0]);
+      const abbreviated = key+num;
+      aliases.push(abbreviated,key+String(num).padStart(3,"0"),types[key]+" "+num,
+        abbreviated+" "+suffix,types[key]+" "+num+" "+suffix);
+      name = suffix && !/^(?:Brooklyn|Queens|Manhattan|Bronx|Staten Island)$/i.test(suffix)
+        ? suffix : types[key]+" "+num;
+    }
+    name = name.replace(/^(.+), the(?=:|$)/i,"The $1");
+    if (id==="79M921" && name.endsWith("Programs T")) name=name.slice(0,-2);
+    name = name.replace(/^P\.O\.(?=\w)/,"P.O. ");
+    const label = name+" ("+id+")";
+    aliases.push(name,label,original+" ("+id+")");
+    return {name,label,aliases:[...new Set(aliases.map(norm))]};
+  }
+  const labelFor = school => names.get(school[0]).label;
+  const matches = (s,q) => names.get(s.id).aliases.some(value => value.includes(q));
   function initialize(next) {
     data = next;
     placeClass = data.places.map(row => row[1]);
@@ -246,15 +301,16 @@
     incomplete = new Set();
     borough.length = category.length = 1;
     schoolLabels.clear();
+    names.clear();
     sites.clear();
     get("schools").replaceChildren();
     Object.keys(data.coast).sort().forEach(name => option(borough,name));
     [...new Set(placeClass)].sort().forEach(name => option(category,name));
     data.schools.forEach((school,i) => {
+      names.set(school[0],schoolName(school));
       const label = labelFor(school);
       schoolLabels.set(label.toLowerCase(),i);
       schoolLabels.set(school[0].toLowerCase(),i);
-      option(get("schools"),label);
       const key = siteKey(school);
       if (!sites.has(key)) sites.set(key,[]);
       sites.get(key).push(i);
@@ -289,7 +345,7 @@
   get("key").append(noMatch);
 
   function measure(school,i) {
-    const [id,name,area,,,routed,all,building,enrollment] = school;
+    const [id,,area,,,routed,all,,enrollment] = school;
     const links = category.value ? all.filter(([j]) => placeClass[j] === category.value) : all;
     const n = links.length;
     const mix = new Map();
@@ -304,7 +360,7 @@
     let entropy = 0;
     for (const k of mix.values()) entropy -= (k/n)*Math.log(k/n);
     return {
-      i,id,name,area,building,enrollment,links,types:mix.size,
+      i,id,name:names.get(id).name,area,enrollment,links,
       status:!routed ? "No route match" : !n ? "No candidate" : n===1 ? "One candidate" : "Multiple candidates",
       degree:routed ? n : null, gravity:routed ? gravity : null,
       shannon:n ? entropy : null, backups:n ? n-1 : null,
@@ -330,14 +386,7 @@
   function renderAccess() {
     const s = rows[selected], area = s ? s.area : borough.value;
     const local = medians.get(area), city = medians.get("");
-    get("scope").textContent = s ? s.name + " (" + s.id + ")" : (area || "NYC") + " median";
-    const context = [category.value || "All categories"];
-    if (s) {
-      context.unshift(s.area, s.building ? "Building " + s.building : "",
-        s.enrollment==null ? "Enrollment unavailable" : fmt(s.enrollment) + " students");
-      if (s.degree!=null) context.push(fmt(s.types) + (s.types===1 ? " type" : " types"));
-    } else context.unshift(fmt(local.degree.n) + " schools matched to the walking network");
-    get("context").textContent = context.filter(Boolean).join(" · ");
+    get("scope").textContent = s ? names.get(s.id).label : (area || "NYC") + " median";
     const grid = get("metrics");
     grid.replaceChildren();
     for (const [key,label,help,digits] of measures) {
@@ -399,7 +448,7 @@
   function renderDirectory() {
     const q = norm(get("find").value), status = get("status").value, key = get("sort").value;
     const subset = rows.filter(s => (!borough.value || borough.value===s.area) &&
-      (!status || status===s.status) && (!q || norm(s.id).includes(q) || norm(s.name).includes(q)));
+      (!status || status===s.status) && (!q || matches(s,q)));
     subset.sort((a,b) => {
       const x=a[key], y=b[key];
       if ((x==null)!==(y==null)) return x==null ? 1 : -1;
@@ -557,7 +606,7 @@
     selected = index;
     destination = -1;
     const s = data.schools[index];
-    search.value = labelFor(s);
+    closeChoices();
     if (borough.value && s[2] !== borough.value) borough.value = "";
     setView(bounds([[s[3],s[4]],...rows[index].links.map(([i]) => data.places[i].slice(2,4))],580));
     refresh();
@@ -565,33 +614,114 @@
   function clear() {
     if (!base) return;
     selected = destination = -1;
-    search.value = "";
+    closeChoices();
     setView(borough.value ? bounds(data.coast[borough.value].flat(2),1800) : base);
     refresh();
   }
   get("site").onchange = () => selectSchool(Number(get("site").value));
-  function findSchool() {
-    if (!data) return;
-    const query = search.value.trim().toLowerCase();
-    if (!query) return clear();
-    const index = schoolLabels.get(query) ?? rows.findIndex(s =>
-      (!borough.value || s.area===borough.value) && norm(query) && norm(s.name).includes(norm(query)));
-    if (index >= 0) {
-      if (index!==selected || search.value!==labelFor(data.schools[index])) selectSchool(index);
-    }
-    else {
-      const value = search.value;
-      clear();
-      search.value = value;
-      title.textContent = "School not found";
-    }
+  // Keep the committed selection separate from the text being searched.
+  let highlighted = -1, results = [];
+  const collator = new Intl.Collator("en",{numeric:true,sensitivity:"base"});
+  function closeChoices() {
+    choices.hidden = true;
+    choices.replaceChildren();
+    highlighted = -1;
+    results = [];
+    search.setAttribute("aria-expanded","false");
+    search.removeAttribute("aria-activedescendant");
+    search.value = selected<0 ? "" : labelFor(data.schools[selected]);
+    search.placeholder = searchPrompt;
+    get("clear").hidden = selected<0;
   }
-  search.addEventListener("change",findSchool);
+  function highlight(pos) {
+    choices.children[highlighted]?.classList.remove("active");
+    highlighted = pos;
+    const el = choices.children[pos];
+    if (!el || !results.length) return;
+    el.classList.add("active");
+    search.setAttribute("aria-activedescendant",el.id);
+    el.scrollIntoView({block:"nearest"});
+  }
+  function showChoices(text) {
+    if (!data) return;
+    const q = norm(text);
+    const rank = s => {
+      const record = names.get(s.id);
+      if (s.id.toLowerCase()===q) return 0;
+      if (record.aliases.includes(q)) return 1;
+      if (record.aliases.some(alias=>alias.startsWith(q))) return 2;
+      return 3;
+    };
+    results = rows.filter(s => q ? matches(s,q) : !borough.value || borough.value===s.area);
+    results.sort((a,b) => (q && rank(a)-rank(b)) ||
+      Number(b.area===borough.value)-Number(a.area===borough.value) ||
+      collator.compare(a.name,b.name) || a.id.localeCompare(b.id));
+    const fragment = document.createDocumentFragment();
+    for (const s of results) {
+      const el = make("div",s.name);
+      el.id = "choice-"+s.i;
+      el.dataset.index = s.i;
+      el.setAttribute("role","option");
+      el.setAttribute("aria-selected",String(s.i===selected));
+      el.append(make("small",s.area+" · "+s.id));
+      fragment.append(el);
+    }
+    if (!results.length) fragment.append(make("p","No matching schools. Try a name or school ID."));
+    highlighted = -1;
+    choices.replaceChildren(fragment);
+    choices.hidden = false;
+    choices.scrollTop = 0;
+    search.setAttribute("aria-expanded","true");
+    search.removeAttribute("aria-activedescendant");
+    if (q && results.length) highlight(0);
+  }
+  function openChoices() {
+    if (!choices.hidden || !data) return;
+    const current = selected>=0 && search.value===labelFor(data.schools[selected]);
+    if (current) {
+      search.placeholder = search.value;
+      search.value = "";
+    }
+    showChoices(search.value);
+  }
+  function commitChoice(index) {
+    selectSchool(index);
+    search.blur();
+  }
+  search.addEventListener("focus",openChoices);
+  search.addEventListener("click",openChoices);
   search.addEventListener("input",() => {
     if (!search.value && selected>=0) clear();
-    else if (search.value.endsWith(")") && schoolLabels.has(search.value.toLowerCase())) findSchool();
+    showChoices(search.value);
   });
-  search.addEventListener("keydown",event => {if (event.key==="Enter") findSchool();});
+  search.addEventListener("keydown",event => {
+    if (event.isComposing) return;
+    if ((event.key==="Backspace" || event.key==="Delete") && !search.value && selected>=0) {
+      event.preventDefault();
+      clear();
+    } else if (event.key==="Escape") {
+      event.preventDefault();
+      closeChoices();
+      search.blur();
+    } else if (event.key==="ArrowDown" || event.key==="ArrowUp") {
+      event.preventDefault();
+      openChoices();
+      if (results.length) highlight(event.key==="ArrowDown" ?
+        (highlighted+1)%results.length : (highlighted<=0 ? results.length : highlighted)-1);
+    } else if (event.key==="Enter") {
+      event.preventDefault();
+      if (choices.hidden) openChoices();
+      else if (highlighted>=0) commitChoice(results[highlighted].i);
+      else if (selected<0 && results.length) commitChoice(results[0].i);
+      else if (selected>=0) {closeChoices();search.blur();}
+    }
+  });
+  choices.addEventListener("mousedown",event=>event.preventDefault());
+  choices.addEventListener("click",event=>{
+    const el = event.target.closest("[role=option]");
+    if (el) commitChoice(Number(el.dataset.index));
+  });
+  search.addEventListener("blur",() => {if (!choices.hidden) closeChoices();});
   borough.addEventListener("change",clear);
   category.addEventListener("change",() => {
     if (!data) return;
