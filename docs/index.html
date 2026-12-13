@@ -50,10 +50,11 @@
   .key{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;background:white;border-top:1px solid var(--border);padding:10px 14px;font-size:12px}
   .key span{display:inline-flex;align-items:center;gap:6px;margin-right:10px;white-space:nowrap}
   .key i{width:10px;height:10px;border:1px solid #9483a6;border-radius:50%}
-  .key .round{border-radius:50%}
-  #key-selected span:first-child i{border-radius:1px}
-  #key-selected.private span:first-child i{transform:rotate(45deg)}
-  #key-selected{margin-left:auto}
+  #key-selected{display:flex;flex-wrap:wrap;gap:4px 14px;margin-left:auto}
+  #key-selected span{margin-right:0}
+  #key-selected i{background:#381853;border-radius:1px}
+  #key-selected .diamond{transform:rotate(45deg)}
+  #key-selected .round{background:#8355ac;border-radius:50%}
   aside{padding:16px;min-width:0;display:flex;flex-direction:column;height:var(--map-height);overflow-y:auto!important}
   #detail-title{line-height:1.25}
   .rules{border-top:1px solid var(--border);padding-top:11px;color:var(--muted);font-size:13px}
@@ -100,7 +101,7 @@
   summary{cursor:pointer;color:var(--purple);font-weight:600}
   details p{margin:8px 0;color:var(--muted);max-width:110ch}
   details h3{margin:16px 0 4px;font-size:inherit}
-  .directory-tools{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;gap:10px;margin:14px 0 8px}
+  .directory-tools{display:grid;grid-template-columns:1.3fr .8fr 1fr 1.1fr auto;align-items:end;gap:10px;margin:14px 0 8px}
   #matches{font-size:13px;color:var(--muted);margin:8px 0}
   #directory{max-height:310px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   #directory button{display:flex;width:100%;justify-content:space-between;text-align:left;gap:10px;align-items:center;border:0;border-radius:0;border-top:1px solid var(--border);padding:9px}
@@ -114,7 +115,7 @@
     .measure{padding-top:9px;padding-bottom:9px}
     .access-head{padding:10px 14px}.key{padding:7px 10px}
   }
-  @media(max-width:930px){.controls,.directory-tools{grid-template-columns:1fr 1fr}.lookup{grid-column:1/-1;grid-row:1}.measure{padding:10px}.compare{display:block}.compare b{display:block}}
+  @media(max-width:930px){.controls,.directory-tools{grid-template-columns:1fr 1fr}.lookup,.directory-tools label:first-child{grid-column:1/-1;grid-row:1}.measure{padding:10px}.compare{display:block}.compare b{display:block}}
   @media(max-width:760px){
     main{padding:16px 12px}
     .frame{grid-template-columns:1fr;gap:10px}
@@ -139,6 +140,7 @@
     .walk div+div{margin-top:12px}
     .directory-tools{grid-template-columns:1fr 1fr;font-size:13px}
   }
+  @media(max-width:390px){.directory-tools{grid-template-columns:1fr}}
 </style>
 <main>
   <h1>NYC school walking network</h1>
@@ -163,7 +165,14 @@
     <div class="panel map">
       <svg id="map" role="img" aria-label="New York City schools and links to reachable third-space candidates"></svg>
       <div class="tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset map</button></div>
-      <div class="key"><strong>Reachable candidates per school</strong><div id="key"></div><div id="key-selected" hidden><span><i style="background:#381853"></i><span id="selected-label"></span></span><span><i class="round" style="background:#8355ac"></i>Reachable candidate</span></div></div>
+      <div class="key">
+        <strong>Reachable candidates per school</strong><div id="key"></div>
+        <div id="key-selected" hidden>
+          <span><i></i>Selected public school</span>
+          <span><i class="diamond"></i>Selected private school</span>
+          <span><i class="round"></i>Reachable candidate</span>
+        </div>
+      </div>
     </div>
     <aside class="panel">
       <h2 id="detail-title">Citywide network</h2>
@@ -187,6 +196,7 @@
       <summary>Browse and compare schools</summary>
       <div class="directory-tools">
         <label>School name or ID<input type="search" id="find" placeholder="Search this list"></label>
+        <label>School sector<select id="sector"><option value="">All sectors</option><option>Public</option><option>Private</option></select></label>
         <label>Access status<select id="status"><option value="">All schools</option><option>0 on map</option><option>One candidate</option><option>Multiple candidates</option></select></label>
         <label>Sort by<select id="sort"><option value="id">School ID</option><option value="name">School name</option></select></label>
         <button id="direction">↑ Ascending</button>
@@ -383,7 +393,7 @@
     let entropy = 0;
     for (const k of mix.values()) entropy -= (k/n)*Math.log(k/n);
     return {
-      i,id,name:names.get(id).name,area,enrollment,links,
+      i,id,name:names.get(id).name,area,sector:schoolSector(school),enrollment,links,
       status:!n ? "0 on map" : n===1 ? "One candidate" : "Multiple candidates",
       degree:routed ? n : null, gravity:routed ? gravity : null,
       shannon:n ? entropy : null, backups:n ? n-1 : null,
@@ -465,8 +475,9 @@
   get("sort").add(new Option("Enrollment","enrollment"));
   function renderDirectory() {
     const q = norm(get("find").value), status = get("status").value, key = get("sort").value;
+    const sector = get("sector").value;
     const subset = rows.filter(s => (!borough.value || borough.value===s.area) &&
-      (!status || status===s.status) && (!q || matches(s,q)));
+      (!sector || sector===s.sector) && (!status || status===s.status) && (!q || matches(s,q)));
     subset.sort((a,b) => {
       const x=a[key], y=b[key];
       if ((x==null)!==(y==null)) return x==null ? 1 : -1;
@@ -479,7 +490,7 @@
     const frag = document.createDocumentFragment();
     for (const s of subset) {
       const btn=document.createElement("button"), school=make("span",s.name), value=make("strong",fmt(s[show],measure?.[2] || 0));
-      school.append(make("small",s.id+" · "+s.area+" · "+s.status));
+      school.append(make("small",s.id+" · "+s.area+" · "+s.sector+" · "+s.status));
       value.append(make("small",show==="fca" && s.enrollment==null ? "location only" : show==="degree" && s.degree===1 ? "place" : label));
       btn.append(school,value);
       btn.setAttribute("aria-current",String(selected===s.i));
@@ -487,11 +498,15 @@
       frag.append(btn);
     }
     get("direction").textContent = ascending ? "↑ Ascending" : "↓ Descending";
-    get("matches").textContent = fmt(subset.length)+" schools · "+(borough.value || "NYC")+" · "+(category.value || "All categories");
+    const count = fmt(subset.length)+(sector ? " "+sector.toLowerCase() : "")+(subset.length===1 ? " school" : " schools");
+    get("matches").textContent = count+" · "+(borough.value || "NYC")+" · "+(category.value || "All categories");
     get("directory").replaceChildren(frag);
   }
   get("browse").ontoggle = () => {if (get("browse").open) renderDirectory();};
-  get("find").oninput = get("status").onchange = () => {renderDirectory();get("directory").scrollTop=0;};
+  get("find").oninput = get("sector").onchange = get("status").onchange = () => {
+    renderDirectory();
+    get("directory").scrollTop=0;
+  };
   get("sort").onchange = () => {
     ascending = ["id","name"].includes(get("sort").value);
     renderDirectory();get("directory").scrollTop=0;
@@ -602,8 +617,6 @@
         "vector-effect":"non-scaling-stroke"},mapLayer);
       if (isPrivate) marker.setAttribute("transform","rotate(45 "+x+" "+(-y)+")");
       element("title",{},marker).textContent = labelFor(school)+" · "+sector+" school";
-      get("key-selected").classList.toggle("private",isPrivate);
-      get("selected-label").textContent = "Selected "+sector.toLowerCase()+" school";
     }
     get("key-selected").hidden = selected < 0;
   }
