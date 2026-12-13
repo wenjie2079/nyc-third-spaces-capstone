@@ -92,11 +92,11 @@
   .walk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:14px 18px;border-top:1px solid var(--border)}
   .walk b,.walk small{display:block}
   .walk small{color:var(--muted);font-size:13px}
-  #caveat{font-size:13px;color:#69471e;padding:10px 18px;background:#fff7e9}
   details{padding:11px 17px;line-height:1.5}
   details+details{border-top:1px solid var(--border)}
   summary{cursor:pointer;color:var(--purple);font-weight:600}
   details p{margin:8px 0;color:var(--muted);max-width:110ch}
+  details h3{margin:16px 0 4px;font-size:inherit}
   .directory-tools{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;gap:10px;margin:14px 0 8px}
   #matches{font-size:13px;color:var(--muted);margin:8px 0}
   #directory{max-height:310px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -178,7 +178,6 @@
     <div class="access-head"><h2 id="scope" aria-live="polite"></h2></div>
     <div class="bench" id="metrics"></div>
     <div class="walk" id="walk" hidden></div>
-    <p id="caveat" hidden></p>
   </section>
   <div class="panel" id="explorer" hidden>
     <details id="browse">
@@ -194,12 +193,15 @@
     <details>
       <summary>How the five measures work</summary>
       <p>Each school ID counts once, including schools that share a building. The median for each measure uses schools with a valid value. Changing the POI category updates all measures. The borough filter selects schools, and every reachable destination counts even if it lies across the borough boundary.</p>
-      <p><b>Reachable places.</b> Count distinct candidates within 1,200 m at 4.8 km/h. Schools missing a route match show dashes. A matched school with no reachable candidate scores zero.</p>
+      <p><b>Reachable places.</b> Count distinct candidates within a 15-minute walk (1,200 m at 4.8 km/h).</p>
       <p><b>Distance-weighted access.</b> Each candidate contributes 2<sup>−minutes / 10</sup>. A ten-minute walk counts half as much as a place at the school.</p>
-      <p><b>Category diversity.</b> The Shannon index sums −p × ln(p) across category shares. One type scores zero. With no reachable place, diversity is undefined.</p>
-      <p><b>Backup places.</b> Count alternatives if the nearest candidate closes. Schools with one place have zero backups. Schools with none have no backup score.</p>
-      <p><b>Supply per 1,000 students.</b> The two-step floating catchment area method (2SFCA) gives each candidate one unit of supply. Divide 1,000 by the total known enrollment of all schools within its catchment, then add those ratios for each school’s destinations. Medians require matched enrollment. Missing enrollment can inflate estimates.</p>
-      <p>The network uses observed visits from January 5 to October 25, 2026. It estimates potential access. Student use, age restrictions, costs, hours and venue capacity have not been verified.</p>
+      <p><b>Category diversity.</b> The Shannon index sums −p × ln(p) across category shares. One type scores zero.</p>
+      <p><b>Backup places.</b> Count alternatives if the nearest candidate closes. Schools with one place have zero backups.</p>
+      <p><b>Supply per 1,000 students.</b> The two-step floating catchment area method (2SFCA) gives each candidate one unit of supply. Divide 1,000 by the total known enrollment of all schools within its catchment, then add those ratios for each school’s destinations.</p>
+      <h3>Data limitations</h3>
+      <p><b>Missing enrollment.</b> When a school lacks enrollment data, its 2SFCA score estimates access at that location using only other schools’ known enrollment. We exclude that score from 2SFCA medians. Missing enrollment can overstate supply for every school that shares those destinations. The other four measures do not use enrollment.</p>
+      <p><b>Walking network coverage.</b> Schools with no network match within 100 m show dashes for all five measures and are excluded from medians. If a matched school has no reachable place under the current filter, the count, weighted access and supply are zero. Diversity and backup counts are undefined.</p>
+      <p><b>Potential access.</b> The network uses visits observed from January 5 to October 25, 2026. We have not verified student use, age restrictions, costs, opening hours or venue capacity.</p>
     </details>
   </div>
   <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points, Aug 2024</a> · <a href="https://infohub.nyced.org/reports/students-and-schools/school-quality/information-and-data-overview">NYCPS enrollment, 2025–26</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
@@ -235,7 +237,7 @@
   };
   const norm = s => s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const siteKey = school => school.slice(3,5).join(",");
-  let data, base, placeClass, demand, incomplete, rows=[], medians, ascending=true;
+  let data, base, placeClass, demand, rows=[], medians, ascending=true;
   let selected = -1, destination = -1, view, drag = null, moved = false;
 
   function element(tag, attrs, parent) {
@@ -297,7 +299,6 @@
     data = next;
     placeClass = data.places.map(row => row[1]);
     demand = new Float64Array(data.places.length);
-    incomplete = new Set();
     borough.length = category.length = 1;
     schoolLabels.clear();
     names.clear();
@@ -316,7 +317,6 @@
       // The 2SFCA catchment includes all linked schools, even across boroughs.
       for (const [j] of school[6]) {
         if (Number.isFinite(school[8])) demand[j] += school[8];
-        else incomplete.add(j);
       }
       school[6].sort(([a,t],[b,u]) => t-u || String(data.places[a][0]).localeCompare(String(data.places[b][0]),"en"));
     });
@@ -348,13 +348,12 @@
     const links = category.value ? all.filter(([j]) => placeClass[j] === category.value) : all;
     const n = links.length;
     const mix = new Map();
-    let gravity = 0, fca = 0, unknown = 0, missing = false;
+    let gravity = 0, fca = 0, missing = false;
     for (const [j,minutes] of links) {
       mix.set(placeClass[j],(mix.get(placeClass[j]) || 0)+1);
       gravity += 2 ** (-minutes/10);
       if (demand[j]) fca += 1000/demand[j];
       else missing = true;
-      if (incomplete.has(j)) unknown++;
     }
     let entropy = 0;
     for (const k of mix.values()) entropy -= (k/n)*Math.log(k/n);
@@ -363,7 +362,7 @@
       status:!routed ? "No route match" : !n ? "No candidate" : n===1 ? "One candidate" : "Multiple candidates",
       degree:routed ? n : null, gravity:routed ? gravity : null,
       shannon:n ? entropy : null, backups:n ? n-1 : null,
-      fca:routed && !missing ? fca : null, unknown:routed ? unknown : null
+      fca:routed && !missing ? fca : null
     };
   }
   function benchmark(group) {
@@ -405,10 +404,9 @@
       } else card.append(make("small",fmt(local[key].n)+" schools"));
       grid.append(card);
     }
-    const walk = get("walk"), caveat = get("caveat");
+    const walk = get("walk");
     walk.replaceChildren();
     walk.hidden = !s || !s.degree;
-    const notes = [];
     if (s && s.degree) {
       const first = s.links[0][1];
       for (const [k,label] of ["Nearest candidate","Second candidate"].entries()) {
@@ -429,16 +427,6 @@
         make("small",fmt(retained*100,1)+"% of weighted access remains"));
       walk.append(backup);
     }
-    if (s) {
-      if (s.degree==null) notes.push("No route match within 100 m. Walking access is unknown.");
-      else {
-        if (s.enrollment==null) notes.push("No matched enrollment. The 2SFCA value estimates access at this location only.");
-        if (s.unknown) notes.push("Missing enrollment affects "+fmt(s.unknown)+" of "+fmt(s.degree)+" reachable places. Supply per student may be overstated.");
-        if (!s.degree) notes.push("No candidate within 15 minutes for this selection. Diversity and backup counts are undefined.");
-      }
-    }
-    caveat.hidden = !notes.length;
-    caveat.textContent = notes.join(" ");
     if (get("browse").open) renderDirectory();
   }
 
