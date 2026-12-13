@@ -74,6 +74,7 @@
   .list:not(:empty){min-height:86px}
   .list button[aria-pressed=true]{background:#efe7f9;border-color:#653b94}
   .list button{display:flex;justify-content:space-between;text-align:left;width:100%;gap:8px;margin-bottom:4px;padding:7px}
+  .list button span:first-child{min-width:0;overflow-wrap:anywhere}
   .list button span:last-child{white-space:nowrap;color:var(--purple);font-weight:600}
   .list small{display:block;color:var(--muted);font-size:12px}
   .school:hover{stroke:#322147;stroke-width:1.5px;cursor:pointer}
@@ -218,6 +219,21 @@
   const breaks = [0, 5, 20, 40];
   const schoolLabels = new Map(), sites = new Map(), names = new Map();
   const completions = /* SCHOOL_NAMES */;
+  const poiLabels = /* POI_LABELS */;
+  const labelSources = {
+    advan: "Advan Weekly Patterns+",
+    brand: "Advan · matching gym at this address",
+    parks: "NYC Parks · property match",
+    playgrounds: "NYC Parks · recreation site match",
+    directory: "Museum or library directory",
+    dohmh: "NYC restaurant inspections · address match",
+    sla: "NYS Liquor Authority · address match",
+    dos: "NYS business licenses · address match",
+    retail: "NYS retail food stores · address match",
+    osm: "OpenStreetMap · address and category match",
+    overture: "Overture Maps · address and category match",
+    area: "No reliable venue name for this location"
+  };
   const choices = get("schools");
   const searchPrompt = search.placeholder;
   const measures = [
@@ -518,7 +534,11 @@
     }
     for (const [i,minutes] of links) {
       const button = document.createElement("button"), text = document.createElement("span"), time = document.createElement("span");
-      text.append(placeClass[i],make("small","POI "+data.places[i][0]));
+      const [label,source] = poiLabels[data.places[i][0]] ?? [null,"area"];
+      const caption = source==="area" ? (label ? label+" · " : "")+"Name unavailable" : label;
+      const subtitle = make("small",caption);
+      subtitle.title = labelSources[source];
+      text.append(placeClass[i],subtitle);
       time.textContent = minutes.toFixed(1) + " min";
       button.append(text,time);
       button.setAttribute("aria-pressed",String(destination === i));

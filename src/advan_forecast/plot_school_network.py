@@ -67,9 +67,15 @@ def write_map(output, data, hosted_network=None):
     output.parent.mkdir(parents=True, exist_ok=True)
     names = Path(__file__).with_name("school_name_completions.json").read_text(encoding="utf-8")
     completions = json.dumps(json.loads(names), ensure_ascii=False).replace("<", chr(92) + "u003c")
+    # Keep labels separate from the network so missing names never drop or merge destinations.
+    labels = Path(__file__).with_name("poi_labels.json").read_text(encoding="utf-8")
+    labels = json.dumps(json.loads(labels), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    license_text = Path(__file__).with_name("CDLA-Permissive-2.0.txt").read_text(encoding="utf-8")
     html = (template.replace("/* SCHOOL_NAMES */", completions)
+            .replace("/* POI_LABELS */", labels)
             .replace("/* HOSTED_NETWORK */ null", json.dumps(hosted_network))
             .replace("/* NETWORK_DATA */", payload))
+    html += f"\n<!-- Overture Maps place names, October 2026\n{license_text}-->\n"
     output.write_text(html, encoding="utf-8")
     print(output)
 
