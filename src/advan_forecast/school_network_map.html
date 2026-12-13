@@ -9,46 +9,122 @@
   body{margin:0;background:#faf9fc;color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
   main{max-width:1500px;margin:auto;padding:23px clamp(16px,3vw,42px)}
   h1{margin:0 0 5px;font-size:clamp(24px,3vw,36px);line-height:1.13}
-  .intro{color:var(--muted);max-width:760px}
+  [hidden]{display:none!important}
+  :root{--map-height:clamp(460px,calc(100vh - 352px),790px)}
+  body{font-variant-numeric:tabular-nums}
   h2{font-size:17px;margin:0 0 12px}
   p{margin:0}
   .note{color:var(--muted)}
-  .controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+  .controls{display:grid;align-items:end;grid-template-columns:minmax(145px,.7fr) minmax(215px,1fr) minmax(220px,2fr) auto;gap:12px;margin:14px 0}
   .file-picker{margin:12px 0}
   .file-picker input{max-width:100%}
   label{display:grid;gap:4px;font-weight:600}
-  .lookup{flex:1 1 245px;max-width:400px}
+  label,select,input{min-width:0}
+  select,input{width:100%;font-weight:400!important}
+  :is(button,input,select,summary,a):focus-visible{outline:3px solid #986fc6;outline-offset:-2px}
   input,select,button{font:inherit;color:inherit;background:white;border:1px solid #cfc5dc;border-radius:7px;padding:8px}
   button{cursor:pointer}
   button:hover{background:#f2ebf8}
-  .frame{display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,300px);gap:12px}
+  .frame{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,26%,355px);gap:14px}
   .panel{border:1px solid var(--border);border-radius:11px;background:white;overflow:hidden}
-  .map{position:relative;height:clamp(485px,70vh,790px)}
+  .map{position:relative;height:var(--map-height);display:grid;grid-template-rows:minmax(0,1fr) auto}
   svg{width:100%;height:100%;display:block;background:#f5f2f8;touch-action:none;cursor:grab}
   svg:active{cursor:grabbing}
   .tools{position:absolute;right:12px;top:12px;display:flex;gap:5px}
   .tools button{min-width:32px;padding:4px 7px}
-  .key{position:absolute;left:12px;bottom:12px;background:white;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px}
-  .key strong{display:block;margin-bottom:3px}
-  .key span{display:inline-flex;align-items:center;gap:4px;margin-right:8px}
-  .key i{width:10px;height:10px;border:1px solid #9483a6;border-radius:2px}
+  .key{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;background:white;border-top:1px solid var(--border);padding:10px 14px;font-size:12px}
+  .key span{display:inline-flex;align-items:center;gap:6px;margin-right:10px;white-space:nowrap}
+  .key i{width:10px;height:10px;border:1px solid #9483a6;border-radius:50%}
   .key .round{border-radius:50%}
-  #key-selected{margin-top:4px}
-  aside{padding:15px;min-width:0;display:flex;flex-direction:column;height:clamp(485px,70vh,790px)}
+  #key-selected span:first-child i{border-radius:1px}
+  #key-selected{margin-left:auto}
+  aside{padding:16px;min-width:0;display:flex;flex-direction:column;height:var(--map-height);overflow-y:auto!important}
+  #detail-title{line-height:1.25}
+  .rules{border-top:1px solid var(--border);padding-top:11px;color:var(--muted);font-size:13px}
+  @media(min-width:761px){
+    .frame:has(#colocated:not([hidden])){--map-height:max(525px,min(calc(100vh - 352px),790px))}
+    .frame:has(#colocated:not([hidden])) aside{padding:12px}
+    .frame:has(#colocated:not([hidden])) .rules{font-size:12px;line-height:1.4}
+  }
+  .rules h2{font-size:15px;color:var(--ink);margin-bottom:5px}
+  .rules p+p{margin-top:5px}
+  .jump{display:inline-block;margin-top:4px;font-weight:600;font-size:13px;text-underline-offset:3px}
+  #colocated{font-size:13px;margin-top:6px}
+  #colocated select{padding:5px}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .stats div{padding:8px;background:#f6f2fa;border-radius:7px}
   .stats strong{display:block;color:var(--purple);font-size:20px}
   .note{font-size:12px;margin-top:9px}
-  .list{margin-top:11px;flex:1;min-height:0;overflow:auto}
+  .list{margin:10px 0;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+  .list:not(:empty){min-height:86px}
+  .list button[aria-pressed=true]{background:#efe7f9;border-color:#653b94}
   .list button{display:flex;justify-content:space-between;text-align:left;width:100%;gap:8px;margin-bottom:4px;padding:7px}
-  .list button span:last-child{white-space:nowrap;color:var(--purple)}
+  .list button span:last-child{white-space:nowrap;color:var(--purple);font-weight:600}
+  .list small{display:block;color:var(--muted);font-size:12px}
   .school:hover{stroke:#322147;stroke-width:1.5px;cursor:pointer}
   a{color:var(--purple)}
-  @media(max-width:760px){.frame{grid-template-columns:1fr}.map{height:60vh;min-height:420px}aside{height:auto}.list{flex:none;max-height:250px}}
+  .access{margin:14px 0 10px;scroll-margin-top:12px}
+  .access-head{padding:14px 18px 12px;display:flex;justify-content:space-between;gap:6px 24px;align-items:baseline;flex-wrap:wrap}
+  .access-head h2{margin:0;font-size:19px}
+  #context{color:var(--muted);font-size:13px}
+  .bench{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fcfbfe;border-top:1px solid var(--border)}
+  .measure{padding:13px 18px 14px;display:flex;flex-direction:column}
+  .measure+.measure{border-left:1px solid var(--border)}
+  .measure h3{font-size:14px;line-height:1.28;margin:0}
+  .measure small{color:var(--muted);font-size:12px;margin-top:2px}
+  .measure strong{font-weight:650;font-size:clamp(23px,2.15vw,31px);line-height:1.2;color:var(--purple);margin:7px 0 2px}
+  .compare{font-size:13px;color:var(--muted);display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:4px 0 0}
+  .compare b{color:var(--ink);font-weight:600}
+  .walk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:14px 18px;border-top:1px solid var(--border)}
+  .walk b,.walk small{display:block}
+  .walk small{color:var(--muted);font-size:13px}
+  #caveat{font-size:13px;color:#69471e;padding:10px 18px;background:#fff7e9}
+  details{padding:11px 17px;line-height:1.5}
+  details+details{border-top:1px solid var(--border)}
+  summary{cursor:pointer;color:var(--purple);font-weight:600}
+  details p{margin:8px 0;color:var(--muted);max-width:110ch}
+  .directory-tools{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;gap:10px;margin:14px 0 8px}
+  #matches{font-size:13px;color:var(--muted);margin:8px 0}
+  #directory{max-height:310px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #directory button{display:flex;width:100%;justify-content:space-between;text-align:left;gap:10px;align-items:center;border:0;border-radius:0;border-top:1px solid var(--border);padding:9px}
+  #directory small{display:block;color:var(--muted);font-size:12px}
+  #directory strong{white-space:nowrap;text-align:right;color:var(--purple)}
+  #directory button[aria-current=true]{background:#f0ebf8;box-shadow:inset 3px 0 var(--purple)}
+  @media(max-width:1200px){.measure{padding:12px}.measure h3{min-height:36px}.measure small{min-height:35px}.compare{font-size:12px}#key-selected{margin:0}}
+  @media(min-width:761px) and (max-height:815px){
+    :root{--map-height:clamp(425px,calc(100vh - 325px),490px)}
+    main{padding-top:14px}.controls{margin:10px 0}aside{padding:11px}.rules{font-size:12px;padding-top:8px}
+    .measure{padding-top:9px;padding-bottom:9px}.measure small{min-height:0}
+    .access-head{padding:10px 14px}.key{padding:7px 10px}
+  }
+  @media(max-width:930px){.controls,.directory-tools{grid-template-columns:1fr 1fr}.measure{padding:10px}.compare{display:block}.compare b{display:block}}
+  @media(max-width:760px){
+    main{padding:16px 12px}
+    .frame{grid-template-columns:1fr;gap:10px}
+    .map{height:60vh;min-height:425px;max-height:570px}
+    aside{height:auto;padding:13px}
+    .list{flex:none;max-height:176px}
+    .controls{grid-template-columns:1fr 1.35fr;gap:8px}
+    .controls input,.controls select,.controls button{padding:8px 5px;font-size:13px;height:39px}
+    .controls label{font-size:13px}
+    .lookup{grid-column:1/-1;grid-row:1}
+    #clear{grid-column:1/-1}
+    .key{font-size:11px;padding:7px 9px}
+    .key span{margin-right:6px}
+    .access-head{padding:13px}
+    .bench,.walk{display:block}
+    .measure{display:grid;grid-template-columns:1fr auto;padding:11px 13px;gap:2px 7px}
+    .measure+.measure{border-left:0;border-top:1px solid var(--border)}
+    .measure h3,.measure small{min-height:0;margin:0}
+    .measure strong{grid-column:2;grid-row:1/3;align-self:center;margin:0}
+    .compare{display:flex;grid-column:span 2}
+    .walk{padding:12px 13px}
+    .walk div+div{margin-top:12px}
+    .directory-tools{grid-template-columns:1fr 1fr;font-size:13px}
+  }
 </style>
 <main>
   <h1>NYC school walking network</h1>
-  <p class="intro">Third-space candidates within a 15-minute walk of each New York City school. Candidates are places whose 2026 visit patterns show stays of 21 to 60 minutes and repeat visits.</p>
   <div class="file-picker" id="file-picker" hidden>
     <label>Open local network file<input type="file" id="network-file" accept=".html,.json"></label>
     <p class="note" id="file-status" role="status">Choose the original network HTML or its JSON data. The file stays in your browser.</p>
@@ -56,7 +132,7 @@
   <div class="controls">
     <label>Borough<select id="borough"><option value="">All boroughs</option></select></label>
     <label>POI category<select id="category"><option value="">All categories</option></select></label>
-    <label class="lookup">School name or ID<input id="search" list="schools" placeholder="Select a school"><datalist id="schools"></datalist></label>
+    <label class="lookup">School name or ID<input id="search" type="search" list="schools" autocomplete="off" placeholder="Select a school or enter a DBN"><datalist id="schools"></datalist></label>
     <button id="clear">Clear selection</button>
   </div>
   <div class="frame">
@@ -65,10 +141,47 @@
       <div class="tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset map</button></div>
       <div class="key"><strong>Reachable candidates per school</strong><div id="key"></div><div id="key-selected" hidden><span><i style="background:#381853"></i>Selected school</span><span><i class="round" style="background:#8355ac"></i>Reachable candidate</span></div></div>
     </div>
-    <aside class="panel"><h2 id="detail-title">Citywide network</h2><div id="detail" aria-live="polite"></div><div id="list" class="list"></div></aside>
+    <aside class="panel">
+      <h2 id="detail-title">Citywide network</h2>
+      <div id="detail" aria-live="polite"></div>
+      <label id="colocated" hidden>Schools at this location<select id="site"></select></label>
+      <div id="list" class="list"></div>
+      <section class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title">Rules</h2>
+        <p>Each school connects to third-space candidates within a 15-minute walk. Candidates showed repeat visits and stays of 21 to 60 minutes in 2026.</p>
+        <p>Lines connect places. Walk times use street routes at 4.8 km/h.</p>
+      </section>
+    </aside>
   </div>
-  <p class="note">Straight lines show reachable pairs. Times use the walking network at 4.8 km/h. School locations reflect the August 2024 layer.</p>
-  <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+  <section id="access" class="panel access" aria-labelledby="scope" hidden>
+    <div class="access-head"><h2 id="scope" aria-live="polite"></h2><p id="context"></p></div>
+    <div class="bench" id="metrics"></div>
+    <div class="walk" id="walk" hidden></div>
+    <p id="caveat" hidden></p>
+  </section>
+  <div class="panel" id="explorer" hidden>
+    <details id="browse">
+      <summary>Browse and compare schools</summary>
+      <div class="directory-tools">
+        <label>School name or ID<input type="search" id="find" placeholder="Search this list"></label>
+        <label>Access status<select id="status"><option value="">All schools</option><option>No candidate</option><option>One candidate</option><option>Multiple candidates</option><option>No route match</option></select></label>
+        <label>Sort by<select id="sort"><option value="id">School ID</option><option value="name">School name</option></select></label>
+        <button id="direction">↑ Ascending</button>
+      </div>
+      <p id="matches" aria-live="polite"></p><div id="directory"></div>
+    </details>
+    <details>
+      <summary>How the five measures work</summary>
+      <p>Each school ID counts once, including schools that share a building. The median for each measure uses schools with a valid value. Changing the POI category updates all measures. The borough filter selects schools, and every reachable destination counts even if it lies across the borough boundary.</p>
+      <p><b>Reachable places.</b> Count distinct candidates within 1,200 m at 4.8 km/h. Schools missing a route match show dashes. A matched school with no reachable candidate scores zero.</p>
+      <p><b>Distance-weighted access.</b> Each candidate contributes 2<sup>−minutes / 10</sup>. A ten-minute walk counts half as much as a place at the school.</p>
+      <p><b>Category diversity.</b> The Shannon index sums −p × ln(p) across category shares. One type scores zero. With no reachable place, diversity is undefined.</p>
+      <p><b>Backup places.</b> Count alternatives if the nearest candidate closes. Schools with one place have zero backups. Schools with none have no backup score.</p>
+      <p><b>Supply per 1,000 students.</b> The two-step floating catchment area method (2SFCA) gives each candidate one unit of supply. Divide 1,000 by the total known enrollment of all schools within its catchment, then add those ratios for each school’s destinations. Medians require matched enrollment. Missing enrollment can inflate estimates.</p>
+      <p>The network uses observed visits from January 5 to October 25, 2026. It estimates potential access. Student use, age restrictions, costs, hours and venue capacity have not been verified.</p>
+    </details>
+  </div>
+  <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points, Aug 2024</a> · <a href="https://infohub.nyced.org/reports/students-and-schools/school-quality/information-and-data-overview">NYCPS enrollment, 2025–26</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
 </main>
 <script>
 (() => {
@@ -80,8 +193,25 @@
   const ns = "http://www.w3.org/2000/svg";
   const colors = ["#fff", "#c5b2db", "#9978bf", "#734ca1", "#49276f"];
   const breaks = [0, 5, 20, 40];
-  const schoolLabels = new Map();
-  let data, base, placeClass;
+  const schoolLabels = new Map(), sites = new Map();
+  const measures = [
+    ["degree","Reachable places","Within 15 minutes",0],
+    ["gravity","Distance-weighted access","10-minute half-life",2],
+    ["shannon","Category diversity","Shannon index",2],
+    ["backups","Backup places","If the nearest place closes",0],
+    ["fca","Supply per 1,000 students","2SFCA opportunity units",3]
+  ];
+  const fmt = (v,d=0) => v==null ? "—" : v.toLocaleString("en-US",{
+    minimumFractionDigits:d,maximumFractionDigits:d===0 && !Number.isInteger(v) ? 1 : d
+  });
+  const make = (tag,text) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  };
+  const norm = s => s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const siteKey = school => school.slice(3,5).join(",");
+  let data, base, placeClass, demand, incomplete, rows=[], medians, ascending=true;
   let selected = -1, destination = -1, view, drag = null, moved = false;
 
   function element(tag, attrs, parent) {
@@ -112,8 +242,11 @@
   function initialize(next) {
     data = next;
     placeClass = data.places.map(row => row[1]);
+    demand = new Float64Array(data.places.length);
+    incomplete = new Set();
     borough.length = category.length = 1;
     schoolLabels.clear();
+    sites.clear();
     get("schools").replaceChildren();
     Object.keys(data.coast).sort().forEach(name => option(borough,name));
     [...new Set(placeClass)].sort().forEach(name => option(category,name));
@@ -122,9 +255,27 @@
       schoolLabels.set(label.toLowerCase(),i);
       schoolLabels.set(school[0].toLowerCase(),i);
       option(get("schools"),label);
+      const key = siteKey(school);
+      if (!sites.has(key)) sites.set(key,[]);
+      sites.get(key).push(i);
+      // The 2SFCA catchment includes all linked schools, even across boroughs.
+      for (const [j] of school[6]) {
+        if (Number.isFinite(school[8])) demand[j] += school[8];
+        else incomplete.add(j);
+      }
+      school[6].sort(([a,t],[b,u]) => t-u || String(data.places[a][0]).localeCompare(String(data.places[b][0]),"en"));
     });
     base = bounds(Object.values(data.coast).flat(3),1800);
-    clear();
+    const query = new URLSearchParams(location.search);
+    for (const field of [borough,category]) {
+      const value = query.get(field.id);
+      if (value && [...field.options].some(o => o.value===value)) field.value = value;
+    }
+    updateMeasures();
+    get("access").hidden = get("explorer").hidden = !data.schools.length;
+    const index = schoolLabels.get(query.get("school")?.toLowerCase());
+    if (index!=null) selectSchool(index);
+    else clear();
   }
   ["0","1–5","6–20","21–40","41+"].forEach((label,i) => {
     const span = document.createElement("span"), swatch = document.createElement("i");
@@ -132,8 +283,153 @@
     span.append(swatch,label);
     get("key").append(span);
   });
-  const linksFor = school => category.value
-    ? school[6].filter(([i]) => placeClass[i] === category.value) : school[6];
+  const noMatch = make("span","No route match"), marker = document.createElement("i");
+  marker.style.cssText = "background:#b96025;border:0;border-radius:0;transform:rotate(45deg);width:8px;height:8px";
+  noMatch.prepend(marker);
+  get("key").append(noMatch);
+
+  function measure(school,i) {
+    const [id,name,area,,,routed,all,building,enrollment] = school;
+    const links = category.value ? all.filter(([j]) => placeClass[j] === category.value) : all;
+    const n = links.length;
+    const mix = new Map();
+    let gravity = 0, fca = 0, unknown = 0, missing = false;
+    for (const [j,minutes] of links) {
+      mix.set(placeClass[j],(mix.get(placeClass[j]) || 0)+1);
+      gravity += 2 ** (-minutes/10);
+      if (demand[j]) fca += 1000/demand[j];
+      else missing = true;
+      if (incomplete.has(j)) unknown++;
+    }
+    let entropy = 0;
+    for (const k of mix.values()) entropy -= (k/n)*Math.log(k/n);
+    return {
+      i,id,name,area,building,enrollment,links,types:mix.size,
+      status:!routed ? "No route match" : !n ? "No candidate" : n===1 ? "One candidate" : "Multiple candidates",
+      degree:routed ? n : null, gravity:routed ? gravity : null,
+      shannon:n ? entropy : null, backups:n ? n-1 : null,
+      fca:routed && !missing ? fca : null, unknown:routed ? unknown : null
+    };
+  }
+  function benchmark(group) {
+    const summary = {};
+    for (const [key] of measures) {
+      const values = group.filter(s => Number.isFinite(s[key]) &&
+        (key!=="fca" || Number.isFinite(s.enrollment))).map(s => s[key]).sort((a,b)=>a-b);
+      const n = values.length;
+      summary[key] = {n,value:n ? (values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2 : null};
+    }
+    return summary;
+  }
+  function updateMeasures() {
+    rows = data.schools.map(measure);
+    medians = new Map([["",benchmark(rows)]]);
+    for (const b of Object.keys(data.coast)) medians.set(b,benchmark(rows.filter(s => s.area===b)));
+  }
+
+  function renderAccess() {
+    const s = rows[selected], area = s ? s.area : borough.value;
+    const local = medians.get(area), city = medians.get("");
+    get("scope").textContent = s ? s.name + " (" + s.id + ")" : (area || "NYC") + " median";
+    const context = [category.value || "All categories"];
+    if (s) {
+      context.unshift(s.area, s.building ? "Building " + s.building : "",
+        s.enrollment==null ? "Enrollment unavailable" : fmt(s.enrollment) + " students");
+      if (s.degree!=null) context.push(fmt(s.types) + (s.types===1 ? " type" : " types"));
+    } else context.unshift(fmt(local.degree.n) + " schools matched to the walking network");
+    get("context").textContent = context.filter(Boolean).join(" · ");
+    const grid = get("metrics");
+    grid.replaceChildren();
+    for (const [key,label,help,digits] of measures) {
+      const card = document.createElement("div");
+      card.className = "measure";
+      card.dataset.key = key;
+      const value = make("strong",fmt(s ? s[key] : local[key].value,digits));
+      card.append(make("h3",label),make("small",help),value);
+      if (s) {
+        for (const [name,stats] of [[area,local],["NYC",city]]) {
+          const row = make("div",name+" median");
+          row.className = "compare";
+          row.append(make("b",fmt(stats[key].value,digits)));
+          row.title = fmt(stats[key].n)+" schools with valid values";
+          card.append(row);
+        }
+      } else card.append(make("small",fmt(local[key].n)+" schools"));
+      grid.append(card);
+    }
+    const walk = get("walk"), caveat = get("caveat");
+    walk.replaceChildren();
+    walk.hidden = !s || !s.degree;
+    const notes = [];
+    if (s && s.degree) {
+      const first = s.links[0][1];
+      for (const [k,label] of ["Nearest candidate","Second candidate"].entries()) {
+        const entry = document.createElement("div"), pair = s.links[k];
+        entry.append(make("small",label));
+        if (pair) {
+          const [j,time] = pair;
+          entry.append(make("b",placeClass[j]),make("small",fmt(time,1)+" min walk · POI "+data.places[j][0]));
+        } else entry.append(make("b","No second candidate"));
+        walk.append(entry);
+      }
+      const backup = document.createElement("div");
+      const retained = Math.max(0,1-2**(-first/10)/s.gravity);
+      const extra = s.links[1] ? s.links[1][1]-first : null;
+      backup.append(make("small","If the nearest place closes"),
+        make("b",extra==null ? "No backup within 15 minutes" : extra===0 ? "Same walking time" :
+          extra<0.05 ? "Less than 0.1 extra minute" : fmt(extra,1)+" extra minutes"),
+        make("small",fmt(retained*100,1)+"% of weighted access remains"));
+      walk.append(backup);
+    }
+    if (s) {
+      if (s.degree==null) notes.push("No route match within 100 m. Walking access is unknown.");
+      else {
+        if (s.enrollment==null) notes.push("No matched enrollment. The 2SFCA value estimates access at this location only.");
+        if (s.unknown) notes.push("Missing enrollment affects "+fmt(s.unknown)+" of "+fmt(s.degree)+" reachable places. Supply per student may be overstated.");
+        if (!s.degree) notes.push("No candidate within 15 minutes for this selection. Diversity and backup counts are undefined.");
+      }
+    }
+    caveat.hidden = !notes.length;
+    caveat.textContent = notes.join(" ");
+    if (get("browse").open) renderDirectory();
+  }
+
+  for (const [key,label] of measures) get("sort").add(new Option(label,key));
+  get("sort").add(new Option("Enrollment","enrollment"));
+  function renderDirectory() {
+    const q = norm(get("find").value), status = get("status").value, key = get("sort").value;
+    const subset = rows.filter(s => (!borough.value || borough.value===s.area) &&
+      (!status || status===s.status) && (!q || norm(s.id).includes(q) || norm(s.name).includes(q)));
+    subset.sort((a,b) => {
+      const x=a[key], y=b[key];
+      if ((x==null)!==(y==null)) return x==null ? 1 : -1;
+      const diff = x==null ? 0 : typeof x==="string" ? x.localeCompare(y,"en") : x-y;
+      return diff*(ascending ? 1 : -1) || a.id.localeCompare(b.id);
+    });
+    const measure = measures.find(m => m[0]===key);
+    const show = measure || key==="enrollment" ? key : "degree";
+    const label = {degree:"places",gravity:"weighted",shannon:"Shannon",backups:"backups",fca:"2SFCA",enrollment:"students"}[show];
+    const frag = document.createDocumentFragment();
+    for (const s of subset) {
+      const btn=document.createElement("button"), school=make("span",s.name), value=make("strong",fmt(s[show],measure?.[3] || 0));
+      school.append(make("small",s.id+" · "+s.area+" · "+s.status));
+      value.append(make("small",show==="fca" && s.enrollment==null ? "location only" : show==="degree" && s.degree===1 ? "place" : label));
+      btn.append(school,value);
+      btn.setAttribute("aria-current",String(selected===s.i));
+      btn.onclick=()=>{selectSchool(s.i);get("access").scrollIntoView({block:"nearest"});};
+      frag.append(btn);
+    }
+    get("direction").textContent = ascending ? "↑ Ascending" : "↓ Descending";
+    get("matches").textContent = fmt(subset.length)+" schools · "+(borough.value || "NYC")+" · "+(category.value || "All categories");
+    get("directory").replaceChildren(frag);
+  }
+  get("browse").ontoggle = () => {if (get("browse").open) renderDirectory();};
+  get("find").oninput = get("status").onchange = () => {renderDirectory();get("directory").scrollTop=0;};
+  get("sort").onchange = () => {
+    ascending = ["id","name"].includes(get("sort").value);
+    renderDirectory();get("directory").scrollTop=0;
+  };
+  get("direction").onclick = () => {ascending=!ascending;renderDirectory();get("directory").scrollTop=0;};
 
   function metric(name,value) {
     const card = document.createElement("div"), strong = document.createElement("strong");
@@ -141,26 +437,34 @@
     card.append(strong,name);
     return card;
   }
-  function renderDetail(visible) {
+  function renderDetail() {
     detail.replaceChildren();
     list.replaceChildren();
+    list.scrollTop = 0;
+    get("colocated").hidden = true;
+    const jump = make("a",selected < 0 ? "View "+(borough.value || "NYC")+" medians ↓" : "Compare five measures ↓");
+    jump.href = "#access";
+    jump.className = "jump";
     const cards = document.createElement("div");
     cards.className = "stats";
     detail.append(cards);
     if (selected < 0) {
-      const counts = visible.map(i => linksFor(data.schools[i]).length);
+      const visible = rows.filter(s => !borough.value || s.area===borough.value);
+      const counts = visible.map(s => s.degree).filter(n => n!=null);
       title.textContent = borough.value || "Citywide network";
-      cards.append(metric("Schools",visible.length),metric("With reachable POIs",counts.filter(n => n > 0).length),
+      cards.append(metric("Schools",visible.length),metric("With access",counts.filter(n => n > 0).length),
+                   metric("No reachable POI",counts.filter(n=>!n).length),
                    metric("Reachable pairs",counts.reduce((a,b) => a+b,0)));
       const hint = document.createElement("p");
       hint.className = "note";
-      hint.textContent = "Select a school on the map or search by name or ID.";
-      detail.append(hint);
+      hint.textContent = (visible.length>counts.length ? fmt(visible.length-counts.length)+" schools have no route match. " : "") +
+        "Select a school on the map or search by name or ID.";
+      detail.append(hint,jump);
       return;
     }
-    const school = data.schools[selected], links = [...linksFor(school)].sort((a,b) => a[1]-b[1]);
+    const school = data.schools[selected], {links,degree} = rows[selected];
     title.textContent = labelFor(school);
-    cards.append(metric("Reachable POIs",links.length),
+    cards.append(metric("Reachable POIs",degree ?? "—"),
                  metric("Nearest walk",links.length ? links[0][1].toFixed(1) + " min" : "—"));
     if (!school[5] || !links.length) {
       const note = document.createElement("p");
@@ -168,16 +472,24 @@
       note.textContent = school[5] ? "No reachable candidates for the current filter." : "School point did not match a walking segment.";
       detail.append(note);
     }
+    detail.append(jump);
+    const others = sites.get(siteKey(school));
+    if (others.length>1) {
+      get("site").replaceChildren();
+      for (const i of others) get("site").add(new Option(rows[i].id+" · "+rows[i].name,i));
+      get("site").value = selected;
+      get("colocated").hidden = false;
+    }
     for (const [i,minutes] of links) {
       const button = document.createElement("button"), text = document.createElement("span"), time = document.createElement("span");
-      text.textContent = placeClass[i] + " · POI " + data.places[i][0];
+      text.append(placeClass[i],make("small","POI "+data.places[i][0]));
       time.textContent = minutes.toFixed(1) + " min";
       button.append(text,time);
       button.setAttribute("aria-pressed",String(destination === i));
       button.onclick = () => {
         destination = i;
         renderMap();
-        list.querySelector('[aria-pressed="true"]').focus();
+        for (const b of list.children) b.setAttribute("aria-pressed",String(b===button));
       };
       list.append(button);
     }
@@ -186,7 +498,6 @@
     if (!view) return;
     mapLayer.replaceChildren();
     const scale = Math.min(svg.clientWidth/view[2],svg.clientHeight/view[3]);
-    const visible = [];
     for (const [name,parts] of Object.entries(data.coast)) {
       const d = parts.flat().map(ring => ring.map(([x,y],i) => (i ? "L" : "M") + x + "," + -y).join(" ")+"Z").join(" ");
       element("path",{d,fill:!borough.value || borough.value===name ? "#fff" : "#eeeaf2",
@@ -194,18 +505,27 @@
     }
     data.schools.forEach((school,i) => {
       if (borough.value && school[2] !== borough.value) return;
-      visible.push(i);
       if (i === selected) return;
-      const count = linksFor(school).length, bin = breaks.filter(n => count>n).length;
+      const count = rows[i].degree, bin = breaks.filter(n => count>n).length;
+      if (count==null) return;
       const dot = point(school[3], school[4], 3.1/scale,
                         {fill:colors[bin],stroke:count ? "#fff" : "#766789","stroke-width":.65,
                          "vector-effect":"non-scaling-stroke",class:"school",opacity:selected<0 ? .96 : .3});
-      element("title",{},dot).textContent = school[1] + " · " + count + " reachable candidates";
+      element("title",{},dot).textContent = labelFor(school) + " · " + count + " reachable candidates";
       dot.addEventListener("click",() => {if (!moved) selectSchool(i);});
     });
+    for (const s of rows) {
+      if (s.degree!=null || s.i===selected || (borough.value && s.area!==borough.value)) continue;
+      const [,,,x,y] = data.schools[s.i], side = 7/scale;
+      const dot = element("rect",{x:x-side/2,y:-y-side/2,width:side,height:side,
+        transform:"rotate(45 "+x+" "+(-y)+")",fill:"#b96025",stroke:"white","stroke-width":.7,
+        "vector-effect":"non-scaling-stroke",class:"school",opacity:selected<0 ? 1 : .35},mapLayer);
+      element("title",{},dot).textContent = labelFor(data.schools[s.i]) + " · No route match";
+      dot.addEventListener("click",() => {if (!moved) selectSchool(s.i);});
+    }
     if (selected >= 0) {
       const school = data.schools[selected], x = school[3], y = school[4];
-      for (const [i,minutes] of linksFor(school)) {
+      for (const [i,minutes] of rows[selected].links) {
         const [id,type,px,py] = data.places[i];
         element("line",{x1:x,y1:-y,x2:px,y2:-py,stroke:i===destination ? "#773aa1" : "#9677b6",
                         "stroke-width":i===destination ? 2.2 : .9,opacity:i===destination ? 1 : .62,
@@ -219,7 +539,19 @@
                       stroke:"white","stroke-width":1.2,"vector-effect":"non-scaling-stroke"},mapLayer);
     }
     get("key-selected").hidden = selected < 0;
-    renderDetail(visible);
+  }
+  function refresh() {
+    renderMap();
+    renderDetail();
+    renderAccess();
+    if (location.protocol==="http:" || location.protocol==="https:") {
+      const url = new URL(location.href);
+      for (const [key,value] of [["school",rows[selected]?.id],["borough",borough.value],["category",category.value]]) {
+        if (value) url.searchParams.set(key,value);
+        else url.searchParams.delete(key);
+      }
+      if (url.href!==location.href) history.replaceState(null,"",url);
+    }
   }
   function selectSchool(index) {
     selected = index;
@@ -227,24 +559,47 @@
     const s = data.schools[index];
     search.value = labelFor(s);
     if (borough.value && s[2] !== borough.value) borough.value = "";
-    setView(bounds([[s[3],s[4]],...linksFor(s).map(([i]) => data.places[i].slice(2,4))],580));
-    renderMap();
+    setView(bounds([[s[3],s[4]],...rows[index].links.map(([i]) => data.places[i].slice(2,4))],580));
+    refresh();
   }
   function clear() {
+    if (!base) return;
     selected = destination = -1;
     search.value = "";
     setView(borough.value ? bounds(data.coast[borough.value].flat(2),1800) : base);
-    renderMap();
+    refresh();
   }
-  search.addEventListener("change",() => {
+  get("site").onchange = () => selectSchool(Number(get("site").value));
+  function findSchool() {
+    if (!data) return;
     const query = search.value.trim().toLowerCase();
-    if (!query) return;
-    const index = schoolLabels.get(query) ?? data.schools.findIndex(s => s[1].toLowerCase().includes(query));
-    if (index >= 0) selectSchool(index);
-    else {title.textContent = "School not found";detail.replaceChildren();list.replaceChildren();}
+    if (!query) return clear();
+    const index = schoolLabels.get(query) ?? rows.findIndex(s =>
+      (!borough.value || s.area===borough.value) && norm(query) && norm(s.name).includes(norm(query)));
+    if (index >= 0) {
+      if (index!==selected || search.value!==labelFor(data.schools[index])) selectSchool(index);
+    }
+    else {
+      const value = search.value;
+      clear();
+      search.value = value;
+      title.textContent = "School not found";
+    }
+  }
+  search.addEventListener("change",findSchool);
+  search.addEventListener("input",() => {
+    if (!search.value && selected>=0) clear();
+    else if (search.value.endsWith(")") && schoolLabels.has(search.value.toLowerCase())) findSchool();
   });
+  search.addEventListener("keydown",event => {if (event.key==="Enter") findSchool();});
   borough.addEventListener("change",clear);
-  category.addEventListener("change",() => {destination=-1;renderMap();});
+  category.addEventListener("change",() => {
+    if (!data) return;
+    destination=-1;
+    updateMeasures();
+    if (selected>=0) selectSchool(selected);
+    else refresh();
+  });
   get("clear").onclick = clear;
   get("reset").onclick = () => {if (base) {setView(base);renderMap();}};
   function zoom(factor) {
@@ -286,7 +641,7 @@
   window.addEventListener("pointercancel",() => {drag=null;});
   const mapLayer = element("g",{},svg);
   new ResizeObserver(renderMap).observe(svg);
-  initialize(embedded);
+  if (embedded.schools.length) initialize(embedded);
   function loadNetwork(network) {
     if (!network.coast || !Array.isArray(network.schools) || !network.schools.length
         || !Array.isArray(network.places) || !network.places.length) {

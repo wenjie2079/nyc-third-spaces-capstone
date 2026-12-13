@@ -109,7 +109,21 @@ The street graph uses the [BBBike NYC extract of OpenStreetMap](https://download
 
 The script caches the public inputs under `data/advan_forecast/school_network/` and writes the network under `outputs/advan_forecast/school_network/`. The GraphML contains both node sets, including isolates, with candidate IDs and walking weights. The edge CSV lists each reachable school–candidate pair with distance in meters and estimated minutes. The node tables include access or snap diagnostics and reachability counts. A borough CSV summarizes school coverage and the metadata JSON records the walking assumptions and checksums of the input versions.
 
-Run `python src/advan_forecast/plot_school_network.py` to create the standalone interactive map in the same output directory. It embeds the local network data and opens in a browser without a tile server. Select a school or search by name or ATS ID to see its candidate connections, then filter by borough or candidate category. Straight map lines represent network links. The listed times come from the walking-distance calculation. The generated viewer contains venue-level records and should be kept in the same approved location as the edge and node files.
+### School access on the interactive map
+
+Run the following commands to reproduce the [five access measures](SCHOOL_ACCESS.md) and the standalone interactive map. Both commands read the NYCPS 2025–26 Demographic Snapshot by default. Use `--enrollment path/to/nycps_enrollment_2025_26.csv` on either command to reuse the school-level extract.
+
+```sh
+python -m pip install openpyxl
+python src/advan_forecast/school_access_metrics.py
+python src/advan_forecast/plot_school_network.py
+```
+
+The [interactive map](https://wenjie2079.github.io/nyc-third-spaces-capstone/) shows NYC medians below the map. Choose a borough to see local medians. Choose a school by map point, name, ID or directory row to compare its five measures with the borough and city. A location selector distinguishes schools at the same projected point. The directory supports access status filters and sorting. Its local filters only change the list. The current map selection is shareable, for example [Queens](https://wenjie2079.github.io/nyc-third-spaces-capstone/?borough=Queens) or [P.S. 015](https://wenjie2079.github.io/nyc-third-spaces-capstone/?school=01M015).
+
+The POI category filter recalculates all five measures and both benchmarks for that category. The borough selector limits the school cohort. Each candidate's 2SFCA demand always counts all linked schools with known enrollment, including schools across borough boundaries. For each measure, the displayed median uses only eligible school records. A diamond marks a school missing a network match. No age or student suitability exclusions apply.
+
+The standalone HTML embeds the full network. Straight map lines represent reachable pairs. Walking times retain the six decimals in the source CSV for calculations and display one decimal. Each school array contains its ID, name, borough, projected coordinates, route match, links, building code and aggregate enrollment. A link stores the candidate array index and walking time in minutes. The viewer contains venue-level records and should be kept in the same approved location as the edge and node files.
 
 Run `python src/advan_forecast/plot_school_network.py --publish-network` to regenerate the authorized GitHub Pages export. The viewer at `docs/index.html` automatically loads `docs/network.json` and supports school search, filters, and network links. The JSON contains the fields needed for the map and is publicly downloadable once deployed. The browser offers the local file picker if the online data cannot load. The GitHub Pages publishing source is the `/docs` folder on the analysis branch.
 
