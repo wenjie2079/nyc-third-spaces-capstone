@@ -104,11 +104,11 @@
   #directory small{display:block;color:var(--muted);font-size:12px}
   #directory strong{white-space:nowrap;text-align:right;color:var(--purple)}
   #directory button[aria-current=true]{background:#f0ebf8;box-shadow:inset 3px 0 var(--purple)}
-  @media(max-width:1200px){.measure{padding:12px}.measure h3{min-height:36px}.measure small{min-height:35px}.compare{font-size:12px}#key-selected{margin:0}}
+  @media(max-width:1200px){.measure{padding:12px}.measure h3{min-height:36px}.compare{font-size:12px}#key-selected{margin:0}}
   @media(min-width:761px) and (max-height:815px){
     :root{--map-height:clamp(425px,calc(100vh - 325px),490px)}
     main{padding-top:14px}.controls{margin:10px 0}aside{padding:11px}.rules{font-size:12px;padding-top:8px}
-    .measure{padding-top:9px;padding-bottom:9px}.measure small{min-height:0}
+    .measure{padding-top:9px;padding-bottom:9px}
     .access-head{padding:10px 14px}.key{padding:7px 10px}
   }
   @media(max-width:930px){.controls,.directory-tools{grid-template-columns:1fr 1fr}.lookup{grid-column:1/-1;grid-row:1}.measure{padding:10px}.compare{display:block}.compare b{display:block}}
@@ -128,8 +128,9 @@
     .bench,.walk{display:block}
     .measure{display:grid;grid-template-columns:1fr auto;padding:11px 13px;gap:2px 7px}
     .measure+.measure{border-left:0;border-top:1px solid var(--border)}
-    .measure h3,.measure small{min-height:0;margin:0}
-    .measure strong{grid-column:2;grid-row:1/3;align-self:center;margin:0}
+    .measure h3{min-height:0;align-self:center}
+    .measure small{grid-column:1;margin:0}
+    .measure strong{grid-column:2;grid-row:1;align-self:center;margin:0}
     .compare{display:flex;grid-column:span 2}
     .walk{padding:12px 13px}
     .walk div+div{margin-top:12px}
@@ -218,11 +219,11 @@
   const choices = get("schools");
   const searchPrompt = search.placeholder;
   const measures = [
-    ["degree","Reachable places","Within 15 minutes",0],
-    ["gravity","Distance-weighted access","10-minute half-life",2],
-    ["shannon","Category diversity","Shannon index",2],
-    ["backups","Backup places","If the nearest place closes",0],
-    ["fca","Supply per 1,000 students","2SFCA opportunity units",3]
+    ["degree","Reachable places",0],
+    ["gravity","Distance-weighted access",2],
+    ["shannon","Category diversity",2],
+    ["backups","Backup places",0],
+    ["fca","Supply per 1,000 students",3]
   ];
   const fmt = (v,d=0) => v==null ? "—" : v.toLocaleString("en-US",{
     minimumFractionDigits:d,maximumFractionDigits:d===0 && !Number.isInteger(v) ? 1 : d
@@ -261,7 +262,7 @@
     node.textContent = value;
     parent.append(node);
   }
-  // The point layer has a 50-character name field. Expand only matching stems.
+  // Display the original point-layer names. Expanded and short forms are search aliases only.
   const types = {
     ps:"Public School",is:"Intermediate School",ms:"Middle School",jhs:"Junior High School",
     hs:"High School",psis:"Public / Intermediate School",psms:"Public / Middle School"
@@ -274,7 +275,7 @@
     const full = longer && norm(longer).startsWith(norm(original)) ? tidy(longer) : original;
     const parts = full.match(numbered);
     const aliases = [id,original,full];
-    let name = full;
+    let short = full;
     if (parts) {
       const [,type,number,suffix] = parts;
       const key = ({publicschool:"ps",middleschool:"ms",highschool:"hs",p:"ps"})[norm(type)] || norm(type);
@@ -282,15 +283,13 @@
       const abbreviated = key+num;
       aliases.push(abbreviated,key+String(num).padStart(3,"0"),types[key]+" "+num,
         abbreviated+" "+suffix,types[key]+" "+num+" "+suffix);
-      name = suffix && !/^(?:Brooklyn|Queens|Manhattan|Bronx|Staten Island)$/i.test(suffix)
+      short = suffix && !/^(?:Brooklyn|Queens|Manhattan|Bronx|Staten Island)$/i.test(suffix)
         ? suffix : types[key]+" "+num;
     }
-    name = name.replace(/^(.+), the(?=:|$)/i,"The $1");
-    if (id==="79M921" && name.endsWith("Programs T")) name=name.slice(0,-2);
-    name = name.replace(/^P\.O\.(?=\w)/,"P.O. ");
-    const label = name+" ("+id+")";
-    aliases.push(name,label,original+" ("+id+")");
-    return {name,label,aliases:[...new Set(aliases.map(norm))]};
+    short = short.replace(/^(.+), the(?=:|$)/i,"The $1");
+    const label = source+" ("+id+")";
+    aliases.push(short,short+" ("+id+")",label);
+    return {name:source,label,aliases:[...new Set(aliases.map(norm))]};
   }
   const labelFor = school => names.get(school[0]).label;
   const matches = (s,q) => names.get(s.id).aliases.some(value => value.includes(q));
@@ -386,15 +385,15 @@
   function renderAccess() {
     const s = rows[selected], area = s ? s.area : borough.value;
     const local = medians.get(area), city = medians.get("");
-    get("scope").textContent = s ? names.get(s.id).label : (area || "NYC") + " median";
+    get("scope").textContent = s ? s.name : (area || "NYC") + " median";
     const grid = get("metrics");
     grid.replaceChildren();
-    for (const [key,label,help,digits] of measures) {
+    for (const [key,label,digits] of measures) {
       const card = document.createElement("div");
       card.className = "measure";
       card.dataset.key = key;
       const value = make("strong",fmt(s ? s[key] : local[key].value,digits));
-      card.append(make("h3",label),make("small",help),value);
+      card.append(make("h3",label),value);
       if (s) {
         for (const [name,stats] of [[area,local],["NYC",city]]) {
           const row = make("div",name+" median");
@@ -460,7 +459,7 @@
     const label = {degree:"places",gravity:"weighted",shannon:"Shannon",backups:"backups",fca:"2SFCA",enrollment:"students"}[show];
     const frag = document.createDocumentFragment();
     for (const s of subset) {
-      const btn=document.createElement("button"), school=make("span",s.name), value=make("strong",fmt(s[show],measure?.[3] || 0));
+      const btn=document.createElement("button"), school=make("span",s.name), value=make("strong",fmt(s[show],measure?.[2] || 0));
       school.append(make("small",s.id+" · "+s.area+" · "+s.status));
       value.append(make("small",show==="fca" && s.enrollment==null ? "location only" : show==="degree" && s.degree===1 ? "place" : label));
       btn.append(school,value);
@@ -512,7 +511,7 @@
       return;
     }
     const school = data.schools[selected], {links,degree} = rows[selected];
-    title.textContent = labelFor(school);
+    title.textContent = rows[selected].name;
     cards.append(metric("Reachable POIs",degree ?? "—"),
                  metric("Nearest walk",links.length ? links[0][1].toFixed(1) + " min" : "—"));
     if (!school[5] || !links.length) {
