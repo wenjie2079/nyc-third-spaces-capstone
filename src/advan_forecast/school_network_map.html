@@ -52,6 +52,7 @@
   .key i{width:10px;height:10px;border:1px solid #9483a6;border-radius:50%}
   .key .round{border-radius:50%}
   #key-selected span:first-child i{border-radius:1px}
+  #key-selected.private span:first-child i{transform:rotate(45deg)}
   #key-selected{margin-left:auto}
   aside{padding:16px;min-width:0;display:flex;flex-direction:column;height:var(--map-height);overflow-y:auto!important}
   #detail-title{line-height:1.25}
@@ -91,7 +92,8 @@
   .compare{font-size:13px;color:var(--muted);display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:4px 0 0}
   .compare b{color:var(--ink);font-weight:600}
   .walk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:14px 18px;border-top:1px solid var(--border)}
-  .walk b,.walk small{display:block}
+  .walk b,.walk small{display:block;overflow-wrap:anywhere}
+  .walk .poi-id{white-space:nowrap}
   .walk small{color:var(--muted);font-size:13px}
   details{padding:11px 17px;line-height:1.5}
   details+details{border-top:1px solid var(--border)}
@@ -151,7 +153,7 @@
       <label for="search">School name or ID</label>
       <div class="entry">
         <input id="search" type="search" autocomplete="off" role="combobox" spellcheck="false"
-          aria-autocomplete="list" aria-expanded="false" aria-controls="schools" placeholder="Select a school or enter a DBN">
+          aria-autocomplete="list" aria-expanded="false" aria-controls="schools" placeholder="Select a school or enter a DBN or BEDS ID">
         <button id="clear" aria-label="Clear school selection" title="Clear school selection" hidden>×</button>
       </div>
       <div id="schools" role="listbox" aria-label="Schools" hidden></div>
@@ -161,7 +163,7 @@
     <div class="panel map">
       <svg id="map" role="img" aria-label="New York City schools and links to reachable third-space candidates"></svg>
       <div class="tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset map</button></div>
-      <div class="key"><strong>Reachable candidates per school</strong><div id="key"></div><div id="key-selected" hidden><span><i style="background:#381853"></i>Selected school</span><span><i class="round" style="background:#8355ac"></i>Reachable candidate</span></div></div>
+      <div class="key"><strong>Reachable candidates per school</strong><div id="key"></div><div id="key-selected" hidden><span><i style="background:#381853"></i><span id="selected-label"></span></span><span><i class="round" style="background:#8355ac"></i>Reachable candidate</span></div></div>
     </div>
     <aside class="panel">
       <h2 id="detail-title">Citywide network</h2>
@@ -185,7 +187,7 @@
       <summary>Browse and compare schools</summary>
       <div class="directory-tools">
         <label>School name or ID<input type="search" id="find" placeholder="Search this list"></label>
-        <label>Access status<select id="status"><option value="">All schools</option><option>No candidate</option><option>One candidate</option><option>Multiple candidates</option><option>No route match</option></select></label>
+        <label>Access status<select id="status"><option value="">All schools</option><option>0 on map</option><option>One candidate</option><option>Multiple candidates</option></select></label>
         <label>Sort by<select id="sort"><option value="id">School ID</option><option value="name">School name</option></select></label>
         <button id="direction">↑ Ascending</button>
       </div>
@@ -193,19 +195,20 @@
     </details>
     <details>
       <summary>How the five measures work</summary>
-      <p>Each school ID counts once, including schools that share a building. The median for each measure uses schools with a valid value. Changing the POI category updates all measures. The borough filter selects schools, and every reachable destination counts even if it lies across the borough boundary.</p>
+      <p>Each school counts once, including schools that share a campus. Public schools include charter schools. Private schools include independent and religious schools. Enrollment covers K–12 and ungraded students in 2025–26 and excludes pre-K.</p>
+      <p>Each median uses schools with a valid value. Changing the POI category updates all five measures. The borough filter selects schools by campus location and includes destinations across borough boundaries.</p>
       <p><b>Reachable places.</b> Count distinct candidates within a 15-minute walk (1,200 m at 4.8 km/h).</p>
       <p><b>Distance-weighted access.</b> Each candidate contributes 2<sup>−minutes / 10</sup>. A ten-minute walk counts half as much as a place at the school.</p>
       <p><b>Category diversity.</b> The Shannon index sums −p × ln(p) across category shares. One type scores zero.</p>
       <p><b>Backup places.</b> Count alternatives if the nearest candidate closes. Schools with one place have zero backups.</p>
       <p><b>Supply per 1,000 students.</b> The two-step floating catchment area method (2SFCA) gives each candidate one unit of supply. Divide 1,000 by the total known enrollment of all schools within its catchment, then add those ratios for each school’s destinations.</p>
       <h3>Data limitations</h3>
-      <p><b>Missing enrollment.</b> When a school lacks enrollment data, its 2SFCA score estimates access at that location using only other schools’ known enrollment. We exclude that score from 2SFCA medians. Missing enrollment can overstate supply for every school that shares those destinations. The other four measures do not use enrollment.</p>
-      <p><b>Walking network coverage.</b> Schools with no network match within 100 m show dashes for all five measures and are excluded from medians. If a matched school has no reachable place under the current filter, the count, weighted access and supply are zero. Diversity and backup counts are undefined.</p>
+      <p><b>Walking network coverage.</b> The map groups schools with no walking segment within 100 m in the 0 category. Their five measures are unknown, shown as dashes and excluded from medians. For schools on the network with no reachable place, the count, weighted access and supply are zero. Diversity and backup counts are undefined.</p>
+      <p><b>School locations.</b> One point represents each school. Satellite campuses and entrances may be farther from or closer to a destination. Schools without a verified NYC location are excluded.</p>
       <p><b>Potential access.</b> The network uses visits observed from January 5 to October 25, 2026. We have not verified student use, age restrictions, costs, opening hours or venue capacity.</p>
     </details>
   </div>
-  <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://data.cityofnewyork.us/Education/School-Point-Locations/jfju-ynrr">NYC DOE school points, Aug 2024</a> · <a href="https://infohub.nyced.org/reports/students-and-schools/school-quality/information-and-data-overview">NYCPS enrollment, 2025–26</a> · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+  <p class="note">Advan Weekly Patterns+ via Dewey Data Inc. · <a href="https://services6.arcgis.com/EbVsqZ18sv1kVJ3k/ArcGIS/rest/services/NYS_Schools/FeatureServer/layers">NYS ITS school locations</a> · <a href="https://data.cityofnewyork.us/d/jfju-ynrr">NYC DOE school points</a> · NYSED 2025–26 enrollment (<a href="https://www.nysed.gov/information-reporting-services/public-school-enrollment">public</a>, <a href="https://www.nysed.gov/information-reporting-services/nonpublic-school-enrollment">nonpublic</a>) · <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/data">NYC DCP boundaries</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
 </main>
 <script>
 (() => {
@@ -253,6 +256,13 @@
   };
   const norm = s => s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const siteKey = school => school.slice(3,5).join(",");
+  const schoolSector = school => school[9]==="Private" ? "Private" : "Public";
+  function placeInfo(index) {
+    const id = data.places[index][0];
+    const [label,source] = poiLabels[id] ?? [null,"area"];
+    const caption = source==="area" ? (label ? label+" · " : "")+"Name unavailable" : label;
+    return {id,caption,source:labelSources[source]};
+  }
   let data, base, placeClass, demand, rows=[], medians, ascending=true;
   let selected = -1, destination = -1, view, drag = null, moved = false;
 
@@ -287,12 +297,14 @@
   };
   const numbered = /^(P\.?\s*S\.?(?:\s*\/\s*[MI]\.?\s*S\.?)?|[IMH]\.?\s*S\.?|J\.?\s*H\.?\s*S\.?|Public School|Middle School|High School|P(?=\d{3}[KMQXR]))\s*((?:\d{2})?[KMQXR]\d{1,3}|\d{1,3}[KMQXR]?)(?=$|[\s\-–—@:,])\s*[-–—:,@]?\s*(.*)$/i;
   const tidy = text => text.replace(/\s+/g," ").trim();
-  function schoolName([id,source]) {
+  function schoolName(school) {
+    const [id,source] = school;
     const longer = completions[id];
     const original = tidy(source);
     const full = longer && norm(longer).startsWith(norm(original)) ? tidy(longer) : original;
     const parts = full.match(numbered);
     const aliases = [id,original,full];
+    if (school[10]) aliases.push(school[10]);
     let short = full;
     if (parts) {
       const [,type,number,suffix] = parts;
@@ -327,6 +339,7 @@
       const label = labelFor(school);
       schoolLabels.set(label.toLowerCase(),i);
       schoolLabels.set(school[0].toLowerCase(),i);
+      if (school[10]) schoolLabels.set(school[10],i);
       const key = siteKey(school);
       if (!sites.has(key)) sites.set(key,[]);
       sites.get(key).push(i);
@@ -354,10 +367,6 @@
     span.append(swatch,label);
     get("key").append(span);
   });
-  const noMatch = make("span","No route match"), marker = document.createElement("i");
-  marker.style.cssText = "background:#b96025;border:0;border-radius:0;transform:rotate(45deg);width:8px;height:8px";
-  noMatch.prepend(marker);
-  get("key").append(noMatch);
 
   function measure(school,i) {
     const [id,,area,,,routed,all,,enrollment] = school;
@@ -375,7 +384,7 @@
     for (const k of mix.values()) entropy -= (k/n)*Math.log(k/n);
     return {
       i,id,name:names.get(id).name,area,enrollment,links,
-      status:!routed ? "No route match" : !n ? "No candidate" : n===1 ? "One candidate" : "Multiple candidates",
+      status:!n ? "0 on map" : n===1 ? "One candidate" : "Multiple candidates",
       degree:routed ? n : null, gravity:routed ? gravity : null,
       shannon:n ? entropy : null, backups:n ? n-1 : null,
       fca:routed && !missing ? fca : null
@@ -430,7 +439,13 @@
         entry.append(make("small",label));
         if (pair) {
           const [j,time] = pair;
-          entry.append(make("b",placeClass[j]),make("small",fmt(time,1)+" min walk · POI "+data.places[j][0]));
+          const {id,caption,source} = placeInfo(j);
+          const line = make("small",fmt(time,1)+" min walk · "+caption+" · ");
+          const code = make("span","POI "+id);
+          code.className = "poi-id";
+          line.title = source;
+          line.append(code);
+          entry.append(make("b",placeClass[j]),line);
         } else entry.append(make("b","No second candidate"));
         walk.append(entry);
       }
@@ -502,15 +517,15 @@
     detail.append(cards);
     if (selected < 0) {
       const visible = rows.filter(s => !borough.value || s.area===borough.value);
-      const counts = visible.map(s => s.degree).filter(n => n!=null);
+      // Unmatched locations share the zero symbol, but have no measured access.
+      const counts = visible.map(s => s.degree ?? 0);
       title.textContent = borough.value || "Citywide network";
       cards.append(metric("Schools",visible.length),metric("With access",counts.filter(n => n > 0).length),
-                   metric("No reachable POI",counts.filter(n=>!n).length),
+                   metric("0 on map",counts.filter(n=>!n).length),
                    metric("Reachable pairs",counts.reduce((a,b) => a+b,0)));
       const hint = document.createElement("p");
       hint.className = "note";
-      hint.textContent = (visible.length>counts.length ? fmt(visible.length-counts.length)+" schools have no route match. " : "") +
-        "Select a school on the map or search by name or ID.";
+      hint.textContent = "Select a school on the map or search by name or ID.";
       detail.append(hint,jump);
       return;
     }
@@ -534,10 +549,9 @@
     }
     for (const [i,minutes] of links) {
       const button = document.createElement("button"), text = document.createElement("span"), time = document.createElement("span");
-      const [label,source] = poiLabels[data.places[i][0]] ?? [null,"area"];
-      const caption = source==="area" ? (label ? label+" · " : "")+"Name unavailable" : label;
+      const {caption,source} = placeInfo(i);
       const subtitle = make("small",caption);
-      subtitle.title = labelSources[source];
+      subtitle.title = source;
       text.append(placeClass[i],subtitle);
       time.textContent = minutes.toFixed(1) + " min";
       button.append(text,time);
@@ -562,23 +576,14 @@
     data.schools.forEach((school,i) => {
       if (borough.value && school[2] !== borough.value) return;
       if (i === selected) return;
-      const count = rows[i].degree, bin = breaks.filter(n => count>n).length;
-      if (count==null) return;
+      const count = rows[i].degree ?? 0, bin = breaks.filter(n => count>n).length;
       const dot = point(school[3], school[4], 3.1/scale,
                         {fill:colors[bin],stroke:count ? "#fff" : "#766789","stroke-width":.65,
                          "vector-effect":"non-scaling-stroke",class:"school",opacity:selected<0 ? .96 : .3});
-      element("title",{},dot).textContent = labelFor(school) + " · " + count + " reachable candidates";
+      element("title",{},dot).textContent = labelFor(school) + " · " +
+        (school[5] ? count + " reachable candidates" : "Walking access unknown");
       dot.addEventListener("click",() => {if (!moved) selectSchool(i);});
     });
-    for (const s of rows) {
-      if (s.degree!=null || s.i===selected || (borough.value && s.area!==borough.value)) continue;
-      const [,,,x,y] = data.schools[s.i], side = 7/scale;
-      const dot = element("rect",{x:x-side/2,y:-y-side/2,width:side,height:side,
-        transform:"rotate(45 "+x+" "+(-y)+")",fill:"#b96025",stroke:"white","stroke-width":.7,
-        "vector-effect":"non-scaling-stroke",class:"school",opacity:selected<0 ? 1 : .35},mapLayer);
-      element("title",{},dot).textContent = labelFor(data.schools[s.i]) + " · No route match";
-      dot.addEventListener("click",() => {if (!moved) selectSchool(s.i);});
-    }
     if (selected >= 0) {
       const school = data.schools[selected], x = school[3], y = school[4];
       for (const [i,minutes] of rows[selected].links) {
@@ -589,10 +594,16 @@
         const dot = point(px,py,(i===destination ? 5.5 : 3.6)/scale,
                           {fill:i===destination ? "#4c226e" : "#8355ac",stroke:"#fff","stroke-width":.7,
                            "vector-effect":"non-scaling-stroke"});
-        element("title",{},dot).textContent = type + " · POI " + id + " · " + minutes.toFixed(1) + " min";
+        element("title",{},dot).textContent = type + " · " + placeInfo(i).caption + " · POI " + id + " · " + minutes.toFixed(1) + " min";
       }
-      element("rect",{x:x-5/scale,y:-y-5/scale,width:10/scale,height:10/scale,fill:"#381853",
-                      stroke:"white","stroke-width":1.2,"vector-effect":"non-scaling-stroke"},mapLayer);
+      const sector = schoolSector(school), isPrivate = sector==="Private";
+      const marker = element("rect",{id:"selected-school",x:x-5/scale,y:-y-5/scale,
+        width:10/scale,height:10/scale,fill:"#381853",stroke:"white","stroke-width":1.2,
+        "vector-effect":"non-scaling-stroke"},mapLayer);
+      if (isPrivate) marker.setAttribute("transform","rotate(45 "+x+" "+(-y)+")");
+      element("title",{},marker).textContent = labelFor(school)+" · "+sector+" school";
+      get("key-selected").classList.toggle("private",isPrivate);
+      get("selected-label").textContent = "Selected "+sector.toLowerCase()+" school";
     }
     get("key-selected").hidden = selected < 0;
   }
