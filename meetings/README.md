@@ -16,3 +16,4 @@ Minutes from capstone sponsor meetings with the NYC Office of the Public Advocat
 | 6 | 2026-11-05 | [Survey Feedback & Data Sources](sponsor/2026-11-05-survey-feedback-and-data-sources.md) |
 | 7 | 2026-11-19 | [Survey Pilot & Digital Tool](sponsor/2026-11-19-survey-pilot-and-digital-tool.md) |
 | 8 | 2026-12-10 | [Forecast Model & School Walking Network](sponsor/2026-12-10-forecast-model-and-school-walking-network.md) |
+| 9 | 2026-12-14 | [Final Presentation Feedback](sponsor/2026-12-14-final-presentation-feedback.md) |
