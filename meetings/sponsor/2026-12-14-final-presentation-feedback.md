@@ -1,6 +1,6 @@
 ## Ninth Capstone Meeting Summary
 
-The student team gave its fall final presentation to the capstone faculty and the sponsor team. The faculty gave feedback for the report, and the sponsor team explained why the project focuses on students.
+The student team gave its fall final presentation to the capstone course team and the sponsor team. The course team gave feedback for the report, and the sponsor team explained why the project focuses on students.
 
 ### Presentation Highlights
 
@@ -9,7 +9,7 @@ The student team gave its fall final presentation to the capstone faculty and th
 - 87 schools show zero candidates. For 85 of them, 59 in Queens, no qualifying place was found. For the other two, no walkable street was matched to the school location, so their access is unknown.
 - The survey is finalized. The spring plan follows the four sponsor priorities: cost, age rules, walking safety, and school coverage.
 
-### Faculty Feedback
+### Course Team Feedback
 
 The capstone course lead raised several points to consider over the winter:
 
@@ -19,10 +19,10 @@ The capstone course lead raised several points to consider over the winter:
 - The finding that there is no uniform way to measure third space is interesting and could be expanded in the literature review. The Project for Public Spaces rubric is openly available, though data for it may be hard to get.
 - The report and poster should connect the traditional definition of third space and its challenges to a dense city like New York.
 
-The second faculty reviewer added comments for the report:
+The teaching assistant added comments for the report:
 
 - Highlight how the literature review shaped the survey questions, since the questions shape the results.
-- Clarify how the school analysis fits the broader third space question. The students explained that young people spend much of their time at school, so the team assumes they use third spaces nearby. The reviewer summarized the school analysis as a pilot study within the larger idea.
+- Clarify how the school analysis fits the broader third space question. The students explained that young people spend much of their time at school, so the team assumes they use third spaces nearby. The teaching assistant summarized the school analysis as a pilot study within the larger idea.
 - Make the method diagram easier to read for someone outside the project, who may not know what CatBoost is or how the steps fit together. The zoomed-in maps were well done.
 
 ### Why the Focus on Students
