@@ -11,7 +11,7 @@ The student team gave its fall final presentation to the capstone faculty and th
 
 ### Faculty Feedback
 
-The capstone instructor raised several points to consider over the winter:
+The capstone course lead raised several points to consider over the winter:
 
 - How social infrastructure differs from third space in the literature, and whether it adds to or validates the current work. A past team mapped social infrastructure with Rebuild by Design.
 - Why Staten Island and Queens are so low. The cause may be how walking access is defined, or the street layout and thoroughfares in Queens.
@@ -27,12 +27,12 @@ The second faculty reviewer added comments for the report:
 
 ### Why the Focus on Students
 
-The instructor asked the sponsor team what motivated the interest in third spaces for students. A sponsor team member explained that the office's education team had been discussing proposed restrictions on unaccompanied minors at large stores. Teenagers gather in such stores because nothing else nearby is free, open, large, and sheltered from the weather. A coffee shop, the usual example of a third space, excludes many young and elderly people. The project therefore asks how New Yorkers define a third space and how well the city serves that definition.
+The course lead asked the sponsor team what motivated the interest in third spaces for students. A sponsor team member explained that the office's education team had been discussing proposed restrictions on unaccompanied minors at large stores. Teenagers gather in such stores because nothing else nearby is free, open, large, and sheltered from the weather. A coffee shop, the usual example of a third space, excludes many young and elderly people. The project therefore asks how New Yorkers define a third space and how well the city serves that definition.
 
 ### Logistics and Next Steps
 
 - The survey is expected to reach hundreds of people. No results have been received yet.
 - Whether the public can use each candidate without paying is not confirmed yet. The students will bring in fee data next semester.
-- Students interested in publishing the work should talk with the sponsor first. The instructor will send an email in January.
-- The instructor proposed meeting with the sponsor team in the new year to review the semester and plan the research going forward.
+- Students interested in publishing the work should talk with the sponsor first. The course lead will send an email in January.
+- The course lead proposed meeting with the sponsor team in the new year to review the semester and plan the research going forward.
 - Spring targets: website review on April 22, handoff on April 30, and the final report and poster on May 13.
